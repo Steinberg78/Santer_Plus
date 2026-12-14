@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}{% if creating %}Nouveau patient{% else %}Identité{% endif %}{% endblock %}
+{% block crumb %}Patients{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">{% if creating %}NOUVEAU DOSSIER{% else %}DOSSIER {{ patient.identifiant }}{% endif %}</span><h1>{% if creating %}Enregistrer un patient{% else %}Modifier l'identité{% endif %}</h1><p>Données fictives uniquement. Un identifiant unique SP-xxxxxx est attribué automatiquement.</p></div></div>
+{% if homonyms %}
+<article class="panel mb"><div class="panel-heading"><div><h3>Dossiers existants avec la même identité</h3><p>Ouvrez le dossier existant plutôt que d'en créer un doublon.</p></div></div>
+<ul class="notif-list">{% for h in homonyms %}<li><span class="status pending">{{ h.identifiant }}</span><a href="{% url 'clinical:detail' h.identifiant %}">{{ h.nom_complet }} — né(e) le {{ h.date_naissance|date:"d/m/Y" }} — créé à {{ h.site_creation.ville }}</a></li>{% endfor %}</ul></article>
+{% endif %}
+<article class="panel form-panel">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if version %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
+    {% include "partials/form_errors.html" %}
+    <div class="section-title">Identité</div>
+    <div class="form-grid">{% field form.nom %}{% field form.prenom %}{% field form.date_naissance %}{% field form.sexe %}</div>
+    <div class="section-title">Coordonnées</div>
+    <div class="form-grid">{% field form.telephone %}{% field form.email %}{% field form.adresse %}{% field form.ville %}{% field form.profession %}{% field form.groupe_sanguin %}</div>
+    <div class="section-title">Personne à prévenir</div>
+    <div class="form-grid">{% field form.contact_urgence_nom %}{% field form.contact_urgence_telephone %}</div>
+    {% if form.confirmer_homonyme and homonyms %}<div class="form-grid">{% field form.confirmer_homonyme "full" %}</div>{% endif %}
+    <div class="form-actions">
+      <a class="btn secondary" href="{% if patient %}{% url 'clinical:detail' patient.identifiant %}{% else %}{% url 'clinical:search' %}{% endif %}">Annuler</a>
+      <button class="btn primary" type="submit">{% if creating %}Créer le dossier{% else %}Enregistrer{% endif %}</button>
+    </div>
+  </form>
+</article>
+{% endblock %}

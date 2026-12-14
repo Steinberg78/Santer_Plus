@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load static sp %}
+{% block title %}Nos cliniques{% endblock %}
+{% block crumb %}Nos cliniques{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">NOTRE RÉSEAU</span><h1>Nos établissements</h1><p>Deux sites connectés pour assurer une prise en charge continue.</p></div><span class="tag"><i class="green-dot"></i> Service {{ service.label }}</span></div>
+<div class="clinic-cards">
+  {% for c in cards %}
+  <article class="clinic-card"><img src="{% static c.image %}" alt="Illustration {{ c.site.nom }}"><div class="clinic-card-content"><span class="clinic-pill">ÉTABLISSEMENT {{ c.index|stringformat:"02d" }} — {{ c.site.code }}</span><h2>{{ c.site.nom }}</h2><p>{{ c.site.adresse }}, {{ c.site.ville }} – Cameroun · {{ c.site.telephone }}</p>
+    <div class="clinic-meta"><span>♙ {{ c.patients }} patients enregistrés</span><span>✚ {{ c.soignants }} soignants</span><span>▣ {{ c.occupancy.occupied|default:0 }}/{{ c.site.capacite_lits }} lits</span><span>◷ {{ c.consultations }} consultations (30 j)</span></div>
+    <div class="clinic-card-bottom"><span class="status done">● En service</span><span class="small-text muted">{{ c.personnel }} membre(s) du personnel</span></div></div></article>
+  {% endfor %}
+</div>
+<article class="panel network-panel"><div class="network-title"><div><h3>Connexion inter-cliniques</h3><p>Instance primaire et instance réplique, réplication surveillée et sauvegardes indépendantes.</p></div>
+  {% if status.state.mode == "normal" %}<span class="status done">Connecté</span>{% else %}<span class="status pending">{{ status.state.mode }}</span>{% endif %}</div>
+  <div class="network-flow">
+    <div class="network-node"><span>✚</span><b>Primaire</b><small>{% if status.primary_reachable %}En ligne{% else %}Indisponible{% endif %}</small></div>
+    <div class="network-connection"><i></i><span>Réplication sécurisée{% if status.primary %} — {{ status.primary.pending }} en attente{% endif %}</span><i></i></div>
+    <div class="network-node"><span>✚</span><b>Réplique</b><small>{% if status.state.mode == "failover" %}Promue (active){% elif status.replica_reachable %}Synchronisée{% else %}Indisponible{% endif %}</small></div>
+  </div>
+</article>
+{% endblock %}

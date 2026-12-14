@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Rapports{% endblock %}
+{% block crumb %}Rapports{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">ANALYSE DE L'ACTIVITÉ</span><h1>Rapports</h1><p>Indicateurs utiles à la gestion du réseau et requêtes d'exploitation SQL (avec plan d'exécution).</p></div><span class="tag">Données fictives</span></div>
+<div class="stats-grid">{% for label, value, icon, color, hint in kpis %}<article class="stat-card"><div class="stat-top"><span>{{ label }}</span><span class="stat-icon {{ color }}">{{ icon }}</span></div><strong>{{ value }}</strong><small>{{ hint }}</small></article>{% endfor %}</div>
+<article class="panel"><div class="panel-heading"><div><h3>Requêtes d'exploitation</h3><p>Requêtes paramétrées exécutées sur l'instance active ; les rapports nominatifs sont réservés aux médecins.</p></div></div>
+<div class="query-list">
+{% for q in queries %}
+  {% if q.allowed %}<a href="{% url 'reports:query' q.key %}" style="text-decoration:none;color:inherit">{% endif %}
+  <div{% if not q.allowed %} style="opacity:.55"{% endif %}><span>{{ q.number }}</span><b>{{ q.title }}{% if not q.allowed %} 🔒{% endif %}</b><small>{{ q.subtitle }}{% if not q.allowed %} — réservé au profil médecin{% endif %}</small></div>
+  {% if q.allowed %}</a>{% endif %}
+{% endfor %}
+</div></article>
+{% endblock %}

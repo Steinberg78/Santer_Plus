@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Activité clinique{% endblock %}
+{% block crumb %}Activité clinique{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">LISTES DE TRAVAIL — {{ site.nom|upper }}</span><h1>Activité clinique</h1><p>Consultations, examens, prescriptions et hospitalisations du site actif.</p></div><span class="date-chip" id="todayDate">{{ today|date:"d/m/Y" }}</span></div>
+<div class="stats-grid">
+  <article class="stat-card"><div class="stat-top"><span>Consultations du jour</span><span class="stat-icon green">✚</span></div><strong>{{ consultations|length }}</strong><small>{{ site.ville }}</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Examens en attente</span><span class="stat-icon purple">⌕</span></div><strong>{{ examens|length }}</strong><small>Résultats à saisir</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Prescriptions en cours</span><span class="stat-icon blue">℞</span></div><strong>{{ prescriptions|length }}</strong><small>À administrer / suivre</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Lits occupés</span><span class="stat-icon orange">▣</span></div><strong>{{ hospitalisations|length }}/{{ site.capacite_lits }}</strong><small>Occupation {{ occupation }} %</small><div class="availability-line"><i style="width:{{ occupation }}%"></i></div></article>
+</div>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Patients hospitalisés</h3><p>Plan des lits du site</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>CHAMBRE / LIT</th><th>PATIENT</th><th>SERVICE</th><th>ADMISSION</th><th>DURÉE</th><th>MÉDECIN</th><th></th></tr></thead><tbody>
+{% for h in hospitalisations %}<tr><td><b>{{ h.chambre }} / {{ h.lit }}</b></td><td><b>{{ h.patient.identifiant }}</b> — {{ h.patient.nom_complet }}</td><td>{{ h.service }}</td><td>{{ h.date_admission|date:"d/m/Y H:i" }}</td><td>{{ h.duree_jours }} j</td><td>{{ h.medecin_responsable }}</td><td><a class="row-action" href="{% url 'clinical:detail' h.patient.identifiant %}?onglet=soins">Dossier →</a></td></tr>
+{% empty %}<tr><td colspan="7" class="empty">Aucun patient hospitalisé.</td></tr>{% endfor %}</tbody></table></div></article>
+<div class="grid-2">
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Examens en attente de résultat</h3><p>Du plus ancien au plus récent</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>PRESCRIT LE</th><th>PATIENT</th><th>EXAMEN</th><th></th></tr></thead><tbody>
+{% for e in examens %}<tr><td>{{ e.date_prescription|date:"d/m/Y" }}</td><td>{{ e.patient.identifiant }}</td><td class="wrap">{{ e.type_examen }}</td><td><a class="row-action" href="{% url 'clinical:detail' e.patient.identifiant %}?onglet=examens">→</a></td></tr>
+{% empty %}<tr><td colspan="4" class="empty">Aucun examen en attente.</td></tr>{% endfor %}</tbody></table></div></article>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Prescriptions en cours</h3><p>Suivi d'exécution</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>DATE</th><th>PATIENT</th><th>TRAITEMENT</th><th></th></tr></thead><tbody>
+{% for p in prescriptions %}<tr><td>{{ p.date_prescription|date:"d/m" }}</td><td>{{ p.patient.identifiant }}</td><td class="wrap">{{ p.medicament }} — {{ p.posologie }}</td><td><a class="row-action" href="{% url 'clinical:detail' p.patient.identifiant %}?onglet=prescriptions">→</a></td></tr>
+{% empty %}<tr><td colspan="4" class="empty">Aucune prescription en cours.</td></tr>{% endfor %}</tbody></table></div></article>
+</div>
+<div class="grid-2">
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Consultations du jour</h3></div></div>
+<div class="table-wrap"><table><tbody>
+{% for c in consultations %}<tr><td>{{ c.date_heure|date:"H:i" }}</td><td>{{ c.patient.identifiant }}</td><td class="wrap">{{ c.motif }}</td><td>{{ c.medecin }}</td></tr>
+{% empty %}<tr><td class="empty">Aucune consultation aujourd'hui.</td></tr>{% endfor %}</tbody></table></div></article>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Soins du jour</h3></div></div>
+<div class="table-wrap"><table><tbody>
+{% for s in soins %}<tr><td>{{ s.date_heure|date:"H:i" }}</td><td>{{ s.patient.identifiant }}</td><td>{{ s.get_type_soin_display }}</td><td>{{ s.infirmier }}</td></tr>
+{% empty %}<tr><td class="empty">Aucun soin aujourd'hui.</td></tr>{% endfor %}</tbody></table></div></article>
+</div>
+{% if mine %}
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Mes consultations récentes</h3><p>Tous sites</p></div></div>
+<div class="table-wrap"><table><tbody>{% for c in mine %}<tr><td>{{ c.date_heure|date:"d/m/Y H:i" }}</td><td>{{ c.patient.identifiant }}</td><td class="wrap">{{ c.motif }}</td><td>{{ c.site.code }}</td><td><a class="row-action" href="{% url 'clinical:consultation_detail' c.pk %}">Voir →</a></td></tr>{% endfor %}</tbody></table></div></article>
+{% endif %}
+{% endblock %}

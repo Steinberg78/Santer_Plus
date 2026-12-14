@@ -1,0 +1,19 @@
+{% load static sp %}<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><title>{{ facture.numero }}</title>
+<link rel="stylesheet" href="{% static 'css/style.css' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body style="background:#fff;padding:30px">
+<div class="btn-row no-print mb"><button class="btn primary" type="button" data-print>Imprimer</button><a class="btn secondary" href="{% url 'billing:detail' facture.pk %}">Retour</a></div>
+<div style="display:flex;justify-content:space-between;align-items:flex-start">
+  <div><b style="font:800 22px Manrope">Santé<span style="color:#1ca47b">Plus</span></b><p class="small-text">{{ facture.site.nom }}<br>{{ facture.site.adresse }}, {{ facture.site.ville }}<br>{{ facture.site.telephone }}</p></div>
+  <div class="right"><h2 style="margin:0">FACTURE</h2><p class="mono">{{ facture.numero }}</p><p class="small-text">Date : {{ facture.date_emission|date:"d/m/Y H:i" }}</p></div>
+</div>
+<p class="small-text"><b>Patient :</b> {{ facture.patient.nom_complet }} — {{ facture.patient.identifiant }}</p>
+<table><thead><tr><th>PRESTATION</th><th class="right">QTÉ</th><th class="right">PU</th><th class="right">MONTANT</th></tr></thead><tbody>
+{% for l in lignes %}<tr><td>{{ l.libelle }}</td><td class="right">{{ l.quantite }}</td><td class="right">{{ l.prix_unitaire|fcfa }}</td><td class="right">{{ l.montant|fcfa }}</td></tr>{% endfor %}
+<tr class="total-row"><td colspan="3" class="right">TOTAL</td><td class="right">{{ facture.montant_total|fcfa }}</td></tr>
+<tr><td colspan="3" class="right">Déjà réglé</td><td class="right">{{ facture.montant_paye|fcfa }}</td></tr>
+<tr class="total-row"><td colspan="3" class="right">RESTE À PAYER</td><td class="right">{{ facture.reste_a_payer|fcfa }}</td></tr>
+</tbody></table>
+<p class="small-text muted mt">Statut : {{ facture.get_statut_display }} — Caissier : {{ facture.caissier }}. Document établi à partir de données fictives (démonstration).</p>
+<script src="{% static 'js/app.js' %}"></script>
+</body></html>

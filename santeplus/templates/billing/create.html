@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Nouvelle facture{% endblock %}
+{% block crumb %}Facturation{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">OPÉRATIONS FINANCIÈRES</span><h1>Nouvelle facture</h1><p>Site d'émission : {{ active_site.nom }}. Les tarifs proviennent du référentiel des prestations.</p></div></div>
+<article class="panel form-panel">
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% include "partials/form_errors.html" with form=patient_form %}
+  <div class="form-grid">{% field patient_form.identifiant %}</div>
+  <div class="section-title">Prestations</div>
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="form-errors">{% for e in formset.non_form_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+  <table class="invoice-lines"><thead><tr><th>PRESTATION</th><th style="width:120px">QUANTITÉ</th></tr></thead><tbody>
+  {% for f in formset %}<tr><td>{{ f.prestation }}{% for e in f.prestation.errors %}<div class="errors">{{ e }}</div>{% endfor %}</td><td>{{ f.quantite }}{% for e in f.quantite.errors %}<div class="errors">{{ e }}</div>{% endfor %}</td></tr>{% endfor %}
+  </tbody></table>
+  <div class="form-actions"><a class="btn secondary" href="{% url 'billing:list' %}">Annuler</a><button class="btn primary" type="submit">Émettre la facture</button></div>
+</form>
+</article>
+{% endblock %}

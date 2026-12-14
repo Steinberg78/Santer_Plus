@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Facturation{% endblock %}
+{% block crumb %}Facturation{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">OPÉRATIONS FINANCIÈRES</span><h1>Facturation</h1><p>Émission, encaissement et suivi des factures — accès limité au personnel concerné.</p></div>
+<div class="btn-row"><a class="btn secondary" href="{% url 'billing:export' %}?{{ request.GET.urlencode }}">↓ Export CSV</a><a class="btn primary" href="{% url 'billing:create' %}">＋ Nouvelle facture</a></div></div>
+<div class="stats-grid">
+  <article class="stat-card"><div class="stat-top"><span>Factures du jour</span><span class="stat-icon blue">₣</span></div><strong>{{ stats.factures_jour }}</strong><small>{{ active_site.nom }}</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Encaissé aujourd'hui</span><span class="stat-icon green">◎</span></div><strong>{{ stats.encaisse_jour|thousands }}</strong><small>FCFA</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Factures non soldées</span><span class="stat-icon orange">◷</span></div><strong>{{ stats.impayes }}</strong><small>Sur le site</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Reste à encaisser</span><span class="stat-icon purple">Σ</span></div><strong>{{ stats.reste_du|thousands }}</strong><small>FCFA</small></article>
+</div>
+<form class="filters" method="get">
+  <div class="field"><label>N° ou identifiant patient</label><input name="q" value="{{ filters.q }}"></div>
+  <div class="field"><label>Statut</label><select name="statut"><option value="">Tous</option>{% for v, l in statuts %}<option value="{{ v }}"{% if filters.statut == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Site</label><select name="site"><option value="">Tous</option>{% for s in sites %}<option value="{{ s.pk }}"{% if filters.site == s.pk|stringformat:"s" %} selected{% endif %}>{{ s.code }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Du</label><input type="date" name="du" value="{{ filters.du }}"></div>
+  <div class="field"><label>Au</label><input type="date" name="au" value="{{ filters.au }}"></div>
+  <button class="btn secondary" type="submit">Filtrer</button>
+</form>
+<article class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>NUMÉRO</th><th>DATE</th><th>PATIENT</th><th>SITE</th><th class="right">TOTAL</th><th class="right">PAYÉ</th><th>STATUT</th><th></th></tr></thead><tbody>
+{% for f in page %}<tr><td class="mono"><b>{{ f.numero }}</b></td><td>{{ f.date_emission|date:"d/m/Y H:i" }}</td><td>{{ f.patient.identifiant }} — {{ f.patient.nom }} {{ f.patient.prenom }}</td><td>{{ f.site.code }}</td><td class="right">{{ f.montant_total|fcfa }}</td><td class="right">{{ f.montant_paye|fcfa }}</td><td><span class="status {{ f.statut|status_css }}">{{ f.get_statut_display }}</span></td><td><a class="row-action" href="{% url 'billing:detail' f.pk %}">Ouvrir →</a></td></tr>
+{% empty %}<tr><td colspan="8" class="empty">Aucune facture.</td></tr>{% endfor %}
+</tbody></table></div>{% include "partials/pagination.html" %}</article>
+{% endblock %}

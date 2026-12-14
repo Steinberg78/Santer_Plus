@@ -1,0 +1,16 @@
+[Unit]
+Description=Santé Plus — worker de réplication et de sauvegarde
+After=santeplus-cluster.service
+Requires=santeplus-cluster.service
+
+[Service]
+User=santeplus
+WorkingDirectory=/opt/santeplus
+ExecStart=/opt/santeplus/.venv/bin/python manage.py run_worker
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

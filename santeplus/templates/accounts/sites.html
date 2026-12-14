@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Sites & référentiels{% endblock %}
+{% block crumb %}Sites & référentiels{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">ADMINISTRATION</span><h1>Sites et référentiels</h1><p>Identifiants uniques, partagés par les deux établissements.</p></div><a class="btn primary" href="{% url 'accounts:referential_create' 'site' %}">＋ Ajouter un site</a></div>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Sites</h3><p>Établissements du réseau.</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>CODE</th><th>NOM</th><th>VILLE</th><th>ADRESSE</th><th>LITS</th><th>PERSONNEL</th><th>ÉTAT</th><th></th></tr></thead><tbody>
+{% for s in sites %}<tr><td class="mono">{{ s.code }}</td><td><b>{{ s.nom }}</b></td><td>{{ s.ville }}</td><td>{{ s.adresse }}</td><td>{{ s.capacite_lits }}</td><td>{{ s.n_personnel }}</td><td>{% if s.actif %}<span class="status done">Actif</span>{% else %}<span class="status neutral">Inactif</span>{% endif %}</td><td><a class="row-action" href="{% url 'accounts:referential_edit' 'site' s.pk %}">Modifier →</a></td></tr>{% endfor %}
+</tbody></table></div></article>
+<div class="grid-2">
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Types d'examen</h3><p>Catalogue des examens prescriptibles.</p></div><a class="text-link" href="{% url 'accounts:referential_create' 'type-examen' %}">＋ Ajouter</a></div>
+<div class="table-wrap"><table><thead><tr><th>CODE</th><th>LIBELLÉ</th><th>CATÉGORIE</th><th></th></tr></thead><tbody>
+{% for t in types_examen %}<tr><td class="mono">{{ t.code }}</td><td class="wrap">{{ t.libelle }}{% if not t.actif %} <span class="status neutral">inactif</span>{% endif %}</td><td>{{ t.get_categorie_display }}</td><td><a class="row-action" href="{% url 'accounts:referential_edit' 'type-examen' t.pk %}">→</a></td></tr>{% endfor %}
+</tbody></table></div></article>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Prestations facturables</h3><p>Tarifs en francs CFA.</p></div><a class="text-link" href="{% url 'accounts:referential_create' 'prestation' %}">＋ Ajouter</a></div>
+<div class="table-wrap"><table><thead><tr><th>CODE</th><th>LIBELLÉ</th><th class="right">TARIF</th><th></th></tr></thead><tbody>
+{% for p in prestations %}<tr><td class="mono">{{ p.code }}</td><td class="wrap">{{ p.libelle }}{% if not p.actif %} <span class="status neutral">inactif</span>{% endif %}</td><td class="right">{{ p.tarif|fcfa }}</td><td><a class="row-action" href="{% url 'accounts:referential_edit' 'prestation' p.pk %}">→</a></td></tr>{% endfor %}
+</tbody></table></div></article>
+</div>
+{% endblock %}

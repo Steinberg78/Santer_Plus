@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Accès refusé{% endblock %}
+{% block crumb %}Accès refusé{% endblock %}
+{% block content %}
+<article class="panel record-result"><div class="empty-illustration">♢</div><h3>Accès non autorisé pour votre profil</h3><p>{{ message|default:"Cette information n'est pas compatible avec votre rôle." }} La tentative a été inscrite dans le journal d'audit.</p><p class="mt"><a class="btn primary" href="{% url 'core:home' %}">Retour à l'accueil</a></p></article>
+{% endblock %}

@@ -1,0 +1,17 @@
+[Unit]
+Description=Santé Plus — application web (waitress)
+After=santeplus-cluster.service
+Requires=santeplus-cluster.service
+
+[Service]
+User=santeplus
+WorkingDirectory=/opt/santeplus
+ExecStart=/opt/santeplus/.venv/bin/python manage.py serve --host 127.0.0.1 --port 8000 --threads 16 --no-worker
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

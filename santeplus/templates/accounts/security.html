@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Mon compte{% endblock %}
+{% block crumb %}Mon compte{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">SÉCURITÉ DU COMPTE</span><h1>{{ user.display_name }}</h1><p>{{ user.get_role_display }} — {{ user.fonction|default:"" }} — rattaché(e) à {{ user.site.nom }}</p></div><a class="btn primary" href="{% url 'accounts:password_change' %}">Changer mon mot de passe</a></div>
+<div class="grid-2">
+  <article class="panel">
+    <div class="panel-heading"><div><h3>Informations du compte</h3><p>Compte nominatif — ne le partagez jamais.</p></div></div>
+    <div class="kv two">
+      <div><small>Identifiant</small><b>{{ user.username }}</b></div>
+      <div><small>Site actif de la session</small><b>{{ active_site.nom }}</b></div>
+      <div><small>Dernière connexion</small><b>{{ user.last_login|date:"d/m/Y H:i"|default:"—" }}</b></div>
+      <div><small>Mot de passe changé le</small><b>{{ user.password_changed_at|date:"d/m/Y"|default:"—" }}</b></div>
+    </div>
+  </article>
+  <article class="panel">
+    <div class="panel-heading"><div><h3>Double authentification (TOTP)</h3><p>Recommandée, et attendue pour les comptes privilégiés.</p></div>{% if user.totp_enabled %}<span class="status done">Activée</span>{% else %}<span class="status pending">Inactive</span>{% endif %}</div>
+    {% if setup_secret %}
+      <p class="small-text">1. Dans votre application d'authentification (FreeOTP, Google Authenticator, Aegis…), ajoutez un compte avec cette clé :</p>
+      <p class="mono" style="font-size:15px">{{ setup_secret_display }}</p>
+      <p class="small-text muted wrap">URI : <span class="mono">{{ setup_uri }}</span></p>
+      <p class="small-text">2. Saisissez le code généré pour confirmer.</p>
+      <form method="post" novalidate>{% csrf_token %}<input type="hidden" name="action" value="confirm">{% field form.code %}
+        <div class="btn-row"><button class="btn primary" type="submit">Activer</button></div></form>
+      <form method="post" class="mt">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="btn secondary small" type="submit">Annuler</button></form>
+    {% elif user.totp_enabled %}
+      <form method="post" novalidate data-confirm="Désactiver la double authentification ?">{% csrf_token %}<input type="hidden" name="action" value="disable">{% field form.code %}
+        <button class="btn danger" type="submit">Désactiver</button></form>
+    {% else %}
+      <p class="small-text muted">Un code temporaire vous sera demandé à chaque connexion, en plus du mot de passe.</p>
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="start"><button class="btn primary" type="submit">Configurer</button></form>
+    {% endif %}
+  </article>
+</div>
+<article class="panel table-panel">
+  <div class="panel-heading"><div><h3>Mes dernières connexions</h3><p>Signalez toute connexion que vous ne reconnaissez pas à l'administrateur.</p></div></div>
+  <div class="table-wrap"><table><thead><tr><th>DATE</th><th>ÉVÉNEMENT</th><th>SITE</th><th>ADRESSE IP</th><th>RÉSULTAT</th></tr></thead><tbody>
+  {% for e in recent_logins %}<tr><td>{{ e.horodatage|date:"d/m/Y H:i:s" }}</td><td>{{ e.get_action_display }}</td><td>{{ e.site_code|default:"—" }}</td><td>{{ e.ip|default:"—" }}</td><td><span class="status {{ e.resultat|status_css }}">{{ e.get_resultat_display }}</span></td></tr>
+  {% empty %}<tr><td colspan="5" class="empty">Aucun événement.</td></tr>{% endfor %}
+  </tbody></table></div>
+</article>
+{% endblock %}

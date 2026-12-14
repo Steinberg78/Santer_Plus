@@ -1,0 +1,16 @@
+[Unit]
+Description=Santé Plus — nœuds MySQL A/B (réplication GTID)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=santeplus
+WorkingDirectory=/opt/santeplus
+ExecStart=/opt/santeplus/.venv/bin/python manage.py mysql_cluster start
+ExecStop=/opt/santeplus/.venv/bin/python manage.py mysql_cluster stop
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

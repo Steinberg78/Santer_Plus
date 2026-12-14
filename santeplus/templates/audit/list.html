@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Journal d'audit{% endblock %}
+{% block crumb %}Journal d'audit{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">TRAÇABILITÉ</span><h1>Journal d'audit</h1><p>Qui, quand, quoi : consultations, créations, modifications, exports et refus. {{ scope }}.</p></div>
+<div class="btn-row">
+  {% if can_export %}<a class="btn secondary" href="{% url 'audit:export' %}?{{ request.GET.urlencode }}">↓ Export CSV</a>{% endif %}
+  {% if can_verify %}<form method="post" action="{% url 'audit:verify' %}">{% csrf_token %}<button class="btn primary" type="submit">✓ Vérifier l'intégrité</button></form>{% endif %}
+</div></div>
+{% if integrity %}
+<div class="alert {% if integrity.ok %}success{% else %}error{% endif %}"><span>
+{% if integrity.ok %}Chaîne d'intégrité valide : {{ integrity.total }} événements, aucune altération ni suppression détectée{% if integrity.forks %} ({{ integrity.forks }} embranchement(s) liés aux bascules){% endif %}.
+{% else %}Intégrité compromise : {{ integrity.altered|length }} événement(s) altéré(s) {{ integrity.altered }}, {{ integrity.orphans|length }} rupture(s) de chaîne {{ integrity.orphans }}.{% endif %}</span></div>
+{% endif %}
+{% if spool %}<div class="alert warning"><span>{{ spool }} événement(s) en file locale (instance en lecture seule) : ils seront intégrés au journal à la bascule ou au retour du primaire.</span></div>{% endif %}
+<form class="filters" method="get">
+  <div class="field"><label>Utilisateur</label><input name="utilisateur" value="{{ filters.utilisateur }}"></div>
+  <div class="field"><label>Patient</label><input name="patient" value="{{ filters.patient }}" placeholder="SP-000001"></div>
+  <div class="field"><label>Type d'action</label><select name="action"><option value="">Toutes</option>{% for v, l in actions %}<option value="{{ v }}"{% if filters.action == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Résultat</label><select name="resultat"><option value="">Tous</option>{% for v, l in resultats %}<option value="{{ v }}"{% if filters.resultat == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Du</label><input type="date" name="du" value="{{ filters.du }}"></div>
+  <div class="field"><label>Au</label><input type="date" name="au" value="{{ filters.au }}"></div>
+  <button class="btn secondary" type="submit">Filtrer</button>
+</form>
+<article class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>DATE & HEURE</th><th>UTILISATEUR</th><th>SITE</th><th>ACTION</th><th>OBJET</th><th>PATIENT</th><th>MOTIF / DÉTAILS</th><th>IP</th><th>RÉSULTAT</th></tr></thead><tbody>
+{% for e in page %}<tr><td>{{ e.horodatage|date:"d/m/Y H:i:s" }}</td><td><b>{{ e.username }}</b><br><span class="muted">{{ e.role }}</span></td><td>{{ e.site_code|default:"—" }}</td><td>{{ e.get_action_display }}</td><td>{{ e.object_type }}{% if e.object_id %} #{{ e.object_id }}{% endif %}</td><td class="mono">{{ e.patient_identifiant|default:"—" }}</td>
+<td class="wrap" style="max-width:340px">{% if e.motif %}<b>{{ e.motif }}</b><br>{% endif %}{{ e.details|truncatechars:160 }}</td><td class="mono">{{ e.ip|default:"—" }}</td><td><span class="status {{ e.resultat|status_css }}">{{ e.get_resultat_display }}</span></td></tr>
+{% empty %}<tr><td colspan="9" class="empty">Aucun événement.</td></tr>{% endfor %}
+</tbody></table></div>{% include "partials/pagination.html" %}</article>
+<div class="bottom-note"><span>♢</span><p>Journal protégé : ajout seul (déclencheurs MySQL refusant toute modification ou suppression) et chaînage SHA-256 de chaque événement au précédent.</p></div>
+{% endblock %}

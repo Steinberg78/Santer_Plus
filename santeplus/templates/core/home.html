@@ -1,0 +1,64 @@
+{% extends "base.html" %}{% load static sp %}
+{% block content %}
+<div class="welcome-banner">
+  <div class="welcome-copy">
+    <span class="eyebrow light">{{ active_site.nom|upper }}</span>
+    <h1>Bonjour {{ user.first_name }},<br><em>en toute confiance.</em></h1>
+    <p>Un réseau de cliniques uni autour d'un dossier patient partagé, sécurisé et disponible.</p>
+    <div class="welcome-buttons">
+      {% if user|can:"patient.search" %}<a class="btn white" href="{% url 'clinical:search' %}">Rechercher un patient <span>→</span></a>{% elif user|can:"dashboard.analytics" %}<a class="btn white" href="{% url 'core:dashboard' %}">Explorer le tableau de bord <span>→</span></a>{% endif %}
+      <a class="btn outline-light" href="{% url 'core:clinics' %}">Nos établissements</a>
+    </div>
+  </div>
+  <div class="hero-art">
+    <div class="hero-circle"></div>
+    <img src="{% static 'img/doctor-illustration.svg' %}" alt="">
+    <div class="floating-note note-one"><span class="note-check">✓</span><div><b>Dossier sécurisé</b><small>Accès contrôlé et tracé</small></div></div>
+    <div class="floating-note note-two"><span class="note-pulse">♥</span><div><b>2 établissements</b><small>Connectés ensemble</small></div></div>
+  </div>
+  <div class="banner-shape"></div>
+</div>
+
+<div class="section-heading home-heading"><div><span class="eyebrow">TABLEAU DE BORD — {{ user.get_role_display|upper }}</span><h2>Activité du site</h2><p>Indicateurs du jour pour {{ active_site.nom }}.</p></div><span class="date-chip" id="todayDate">Aujourd'hui</span></div>
+<div class="stats-grid">
+  {% for label, value, icon, color, hint in stats %}
+  <article class="stat-card"><div class="stat-top"><span>{{ label }}</span><span class="stat-icon {{ color }}">{{ icon }}</span></div><strong>{{ value }}</strong><small>{{ hint }}</small></article>
+  {% endfor %}
+</div>
+
+<div class="home-columns">
+  <article class="panel">
+    <div class="panel-heading"><div><h3>Notifications</h3><p>Éléments nécessitant votre attention</p></div><span class="tag">{{ notifications|length }}</span></div>
+    {% if notifications %}<ul class="notif-list">{% for css, text, url in notifications %}<li><span class="status {{ css }}">●</span><a href="{{ url }}">{{ text }}</a><span class="muted">→</span></li>{% endfor %}</ul>
+    {% else %}<div class="empty">Vous êtes à jour. Aucune notification.</div>{% endif %}
+    <div class="bottom-note"><span>⟳</span><p class="service-line"><span>État du service : <b class="status {{ service.css }}">{{ service.label }}</b></span><span>Synchronisation : <b>surveillée</b></span></p></div>
+  </article>
+  <article class="panel quick-panel">
+    <div class="panel-heading"><div><h3>Accès rapide</h3><p>Les actions les plus utilisées</p></div></div>
+    {% for cap, url, icon, css, title, hint in quick_actions %}
+    <a class="quick-action" href="{% url url %}" style="text-decoration:none"><span class="quick-icon {{ css }}">{{ icon }}</span><span><b>{{ title }}</b><small>{{ hint }}</small></span><strong>→</strong></a>
+    {% endfor %}
+    {% if user|can:"patient.search" %}
+    <form class="search-box wide-search mt" method="get" action="{% url 'clinical:quick_search' %}">⌕ <input name="q" placeholder="Recherche rapide par identifiant (SP-000124)" aria-label="Identifiant patient"><button class="btn primary small" type="submit">Ouvrir</button></form>
+    {% endif %}
+  </article>
+</div>
+
+<div class="home-columns">
+  <article class="panel activity-panel"><div class="panel-heading"><div><h3>Occupation des établissements</h3><p>Lits occupés sur la capacité de chaque clinique</p></div><a class="text-link" href="{% url 'core:clinics' %}">Voir les détails →</a></div>
+    {% for row in occupancy %}
+    <div class="clinic-activity"><div class="clinic-symbol {% cycle 'douala' 'yaounde' %}">✚</div><div class="clinic-info"><b>{{ row.site.nom }}</b><small>{{ row.site.adresse }}, {{ row.site.ville }}</small><div class="progress"><i style="width:{{ row.rate }}%"></i></div></div><div class="clinic-number"><b>{{ row.rate }}%</b><small>{{ row.occupied }}/{{ row.site.capacite_lits }} lits</small></div></div>
+    {% endfor %}
+  </article>
+  {% if recent_consultations %}
+  <article class="panel"><div class="panel-heading"><div><h3>Mes consultations récentes</h3><p>Dernières prises en charge</p></div></div>
+    <ul class="notif-list">{% for c in recent_consultations %}<li><span class="status secure">{{ c.date_heure|date:"d/m" }}</span><a href="{% url 'clinical:consultation_detail' c.pk %}">{{ c.patient.identifiant }} — {{ c.motif }}</a><span class="muted small-text">{{ c.site.code }}</span></li>{% endfor %}</ul>
+  </article>
+  {% else %}
+  <article class="panel"><div class="panel-heading"><div><h3>Rappels de confidentialité</h3><p>Charte d'utilisation</p></div></div>
+    <ul class="notif-list"><li>Ne partagez jamais votre compte nominatif.</li><li>N'ouvrez un dossier que pour un motif justifié : chaque accès est tracé.</li><li>Verrouillez votre session en quittant le poste.</li><li>Aucune donnée réelle de santé dans cet environnement.</li></ul>
+  </article>
+  {% endif %}
+</div>
+<div class="bottom-note"><span>ⓘ</span><p><b>Environnement de démonstration :</b> toutes les informations sont fictives. Un résultat informatique ne constitue pas un avis médical.</p></div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Utilisateurs{% endblock %}
+{% block crumb %}Utilisateurs{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">ADMINISTRATION</span><h1>Administration des utilisateurs</h1><p>Créer, désactiver, réinitialiser — un compte nominatif par professionnel.</p></div><a class="btn primary" href="{% url 'accounts:user_create' %}">＋ Créer un compte</a></div>
+<div class="stats-grid">
+  <article class="stat-card"><div class="stat-top"><span>Comptes</span><span class="stat-icon blue">♟</span></div><strong>{{ stats.total }}</strong><small>{{ stats.actifs }} actif(s)</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Comptes verrouillés</span><span class="stat-icon orange">⊘</span></div><strong>{{ stats.verrouilles }}</strong><small>Après échecs répétés</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Privilégiés sans 2FA</span><span class="stat-icon purple">♢</span></div><strong>{{ stats.privilegies_sans_2fa }}</strong><small>Administrateurs et direction</small></article>
+  <article class="stat-card"><div class="stat-top"><span>Revue périodique</span><span class="stat-icon green">◷</span></div><strong><a href="?etat=revue">Voir</a></strong><small>Comptes inactifs depuis 90 jours</small></article>
+</div>
+<form class="filters" method="get">
+  <div class="field"><label>Recherche</label><input name="q" value="{{ filters.q }}" placeholder="Nom ou identifiant"></div>
+  <div class="field"><label>Rôle</label><select name="role"><option value="">Tous</option>{% for v, l in roles %}<option value="{{ v }}"{% if filters.role == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Site</label><select name="site"><option value="">Tous</option>{% for s in sites %}<option value="{{ s.pk }}"{% if filters.site == s.pk|stringformat:"s" %} selected{% endif %}>{{ s.nom }}</option>{% endfor %}</select></div>
+  <div class="field"><label>État</label><select name="etat"><option value="">Tous</option>
+    <option value="actif"{% if filters.etat == "actif" %} selected{% endif %}>Actif</option>
+    <option value="suspendu"{% if filters.etat == "suspendu" %} selected{% endif %}>Suspendu</option>
+    <option value="verrouille"{% if filters.etat == "verrouille" %} selected{% endif %}>Verrouillé</option>
+    <option value="revue"{% if filters.etat == "revue" %} selected{% endif %}>À revoir (inactif 90 j)</option></select></div>
+  <button class="btn secondary" type="submit">Filtrer</button>
+</form>
+<article class="panel table-panel"><div class="table-wrap"><table>
+<thead><tr><th>UTILISATEUR</th><th>IDENTIFIANT</th><th>RÔLE</th><th>SITE</th><th>DERNIÈRE CONNEXION</th><th>2FA</th><th>ÉTAT</th><th></th></tr></thead><tbody>
+{% for u in page %}
+<tr><td><div class="person-cell"><span class="person-avatar mint">{{ u.initials }}</span><b>{{ u.get_full_name }}</b></div></td>
+<td class="mono">{{ u.username }}</td><td>{{ u.get_role_display }}</td><td>{{ u.site.code }}</td>
+<td>{{ u.last_login|date:"d/m/Y H:i"|default:"Jamais" }}</td>
+<td>{% if u.totp_enabled %}<span class="status done">Oui</span>{% else %}<span class="status neutral">Non</span>{% endif %}</td>
+<td>{% if not u.is_active %}<span class="status blocked">Suspendu</span>{% elif u.is_locked %}<span class="status pending">Verrouillé</span>{% else %}<span class="status done">Actif</span>{% endif %}</td>
+<td><a class="row-action" href="{% url 'accounts:user_detail' u.pk %}">Gérer →</a></td></tr>
+{% empty %}<tr><td colspan="8" class="empty">Aucun compte ne correspond.</td></tr>{% endfor %}
+</tbody></table></div>{% include "partials/pagination.html" %}</article>
+{% endblock %}

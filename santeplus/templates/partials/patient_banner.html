@@ -1,0 +1,12 @@
+<article class="panel patient-banner">
+  <span class="person-avatar mint">{{ patient.initials }}</span>
+  <div>
+    <h2>{{ patient.nom_complet }}</h2>
+    <p><b>{{ patient.identifiant }}</b> · {{ patient.get_sexe_display }} · né(e) le {{ patient.date_naissance|date:"d/m/Y" }} ({{ patient.age }} ans){% if not patient.actif %} · <span class="status blocked">Dossier inactif</span>{% endif %}</p>
+  </div>
+  <div class="banner-meta">
+    {% for allergy in allergies %}<span class="allergy">⚠ Allergie : {{ allergy.libelle }}</span>{% endfor %}
+    <div><small>Site du dernier acte</small><b>{{ patient.dernier_site.nom|default:"—" }}</b></div>
+    {% if motif %}<div><small>Motif d'accès</small><b>{{ motif }}</b></div>{% endif %}
+  </div>
+</article>

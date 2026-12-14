@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Consultation{% endblock %}
+{% block crumb %}Consultation{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">COMPTE RENDU DE CONSULTATION</span><h1>{{ consultation.motif }}</h1><p>{{ consultation.date_heure|date:"l d F Y à H:i" }} — {{ consultation.medecin }} — {{ consultation.site.nom }}</p></div>
+<div class="btn-row no-print">
+  <a class="btn secondary" href="{% url 'clinical:detail' patient.identifiant %}?onglet=consultations">← Dossier</a>
+  {% if can_edit %}<a class="btn secondary" href="{% url 'clinical:consultation_edit' consultation.pk %}">Modifier</a>{% endif %}
+  {% if user|can:"examen.write" %}<a class="btn primary" href="{% url 'clinical:examen_create' patient.identifiant %}?consultation={{ consultation.pk }}">＋ Examen</a>{% endif %}
+  {% if user|can:"prescription.write" %}<a class="btn primary" href="{% url 'clinical:prescription_create' patient.identifiant %}?consultation={{ consultation.pk }}">＋ Prescription</a>{% endif %}
+  <button class="btn secondary" type="button" data-print>Imprimer</button>
+</div></div>
+{% include "partials/patient_banner.html" %}
+<div class="grid-2">
+<article class="panel"><div class="panel-heading"><div><h3>Constantes</h3><p>Relevées lors de la consultation</p></div><span class="tag">v{{ consultation.version }}</span></div>
+<div class="kv">
+  <div><small>Température</small><b>{{ consultation.temperature|default:"—" }}{% if consultation.temperature %} °C{% endif %}</b></div>
+  <div><small>Tension artérielle</small><b>{% if consultation.tension_systolique %}{{ consultation.tension_systolique }}/{{ consultation.tension_diastolique }} mmHg{% else %}—{% endif %}</b></div>
+  <div><small>Pouls</small><b>{{ consultation.pouls|default:"—" }}{% if consultation.pouls %} bpm{% endif %}</b></div>
+  <div><small>Poids</small><b>{{ consultation.poids|default:"—" }}{% if consultation.poids %} kg{% endif %}</b></div>
+  <div><small>Diagnostic</small><b>{{ consultation.diagnostic|default:"—" }}</b></div>
+  <div><small>Prochain contrôle</small><b>{{ consultation.prochain_controle|date:"d/m/Y"|default:"—" }}</b></div>
+</div></article>
+<article class="panel"><div class="panel-heading"><div><h3>Conclusion et conduite à tenir</h3><p>Saisie par le professionnel</p></div></div><div class="text-block">{{ consultation.conclusion }}</div></article>
+</div>
+<div class="grid-2">
+<article class="panel"><div class="panel-heading"><div><h3>Observations</h3></div></div><div class="text-block">{{ consultation.observations|default:"—" }}</div></article>
+<article class="panel"><div class="panel-heading"><div><h3>Examen clinique</h3></div></div><div class="text-block">{{ consultation.examen_clinique|default:"—" }}</div></article>
+</div>
+<div class="grid-2">
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Examens demandés</h3></div></div><div class="table-wrap"><table><tbody>
+{% for e in examens %}<tr><td><b>{{ e.type_examen }}</b></td><td class="wrap">{{ e.resultat|default:"En attente" }}</td><td><span class="status {{ e.statut|status_css }}">{{ e.get_statut_display }}</span></td></tr>{% empty %}<tr><td class="empty">Aucun examen.</td></tr>{% endfor %}
+</tbody></table></div></article>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Prescriptions</h3></div></div><div class="table-wrap"><table><tbody>
+{% for p in prescriptions %}<tr><td><b>{{ p.medicament }}</b></td><td class="wrap">{{ p.posologie }} — {{ p.duree_jours }} j</td><td><span class="status {{ p.statut|status_css }}">{{ p.get_statut_display }}</span></td></tr>{% empty %}<tr><td class="empty">Aucune prescription.</td></tr>{% endfor %}
+</tbody></table></div></article>
+</div>
+<div class="bottom-note"><span>ⓘ</span><p>Créée le {{ consultation.created_at|date:"d/m/Y H:i" }}, dernière modification le {{ consultation.updated_at|date:"d/m/Y H:i" }}. Seul l'auteur peut modifier ce compte rendu ; chaque modification est tracée.</p></div>
+{% endblock %}

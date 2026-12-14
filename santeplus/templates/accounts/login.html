@@ -1,0 +1,16 @@
+{% extends "accounts/auth_base.html" %}{% load sp %}
+{% block card %}
+<span class="eyebrow">ESPACE PROFESSIONNEL</span>
+<h2>Connexion à l'espace Santé Plus</h2>
+<p>Utilisez votre identifiant professionnel nominatif.</p>
+{% if request.GET.expiree %}<div class="alert warning"><span>Votre session a expiré après une période d'inactivité.</span></div>{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "partials/form_errors.html" %}
+  {% field form.username %}
+  {% field form.password %}
+  {% field form.site %}
+  <button class="btn primary" type="submit">Se connecter</button>
+</form>
+{% endblock %}

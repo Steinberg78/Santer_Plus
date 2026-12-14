@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Accès au dossier{% endblock %}
+{% block crumb %}Patients{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">ACCÈS JUSTIFIÉ</span><h1>Ouverture du dossier {{ patient.identifiant }}</h1><p>Indiquez le motif de votre accès. Il sera associé à toutes vos actions sur ce dossier pendant 8 heures.</p></div><span class="secure-label">♢ Accès tracé</span></div>
+<article class="panel form-panel">
+  <div class="patient-detail-head"><span class="person-avatar mint">{{ patient.initials }}</span><div><h3>{{ patient.nom_complet }}</h3><p class="small-text muted">{{ patient.identifiant }} · né(e) en {{ patient.date_naissance|date:"Y" }} · dernier acte : {{ patient.dernier_site.nom|default:"—" }}</p></div></div>
+  {% if patient.dernier_site and active_site and patient.dernier_site.pk != active_site.pk %}<div class="alert info"><span>Accès inter-sites : le dernier acte a eu lieu à {{ patient.dernier_site.ville }}. Cet accès sera signalé comme tel dans le journal.</span></div>{% endif %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="form-grid">{% field form.motif %}{% field form.precision %}</div>
+    <div class="form-actions"><a class="btn secondary" href="{% url 'clinical:search' %}">Annuler</a><button class="btn primary" type="submit">Accéder au dossier</button></div>
+  </form>
+</article>
+{% endblock %}

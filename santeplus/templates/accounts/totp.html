@@ -1,0 +1,13 @@
+{% extends "accounts/auth_base.html" %}{% load sp %}
+{% block title %}Vérification{% endblock %}
+{% block card %}
+<span class="eyebrow">DOUBLE AUTHENTIFICATION</span>
+<h2>Vérification de votre identité</h2>
+<p>Saisissez le code à 6 chiffres affiché par votre application d'authentification.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% field form.code %}
+  <button class="btn primary" type="submit">Valider</button>
+</form>
+<p class="login-foot"><a href="{% url 'accounts:login' %}">← Revenir à la connexion</a></p>
+{% endblock %}

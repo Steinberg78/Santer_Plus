@@ -1,0 +1,6 @@
+<div class="field{% if field.widget_type == 'checkbox' %} checkbox{% endif %}{% if field.widget_type == 'textarea' %} textarea{% endif %}{% if field.errors %} has-error{% endif %} {{ css }}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="required">*</span>{% endif %}</label>
+  {{ field }}
+  {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+  {% for error in field.errors %}<span class="errors">{{ error }}</span>{% endfor %}
+</div>

@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Tableau de bord{% endblock %}
+{% block crumb %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">VUE GÉNÉRALE</span><h1>Tableau de bord</h1><p>Indicateurs agrégés du réseau Santé Plus (non nominatifs).</p></div>{% if user|can:"reports.aggregated" %}<a class="btn primary" href="{% url 'reports:index' %}">▥ Rapports détaillés</a>{% endif %}</div>
+<div class="stats-grid">
+  {% for label, value, icon, color, hint in kpis %}<article class="stat-card"><div class="stat-top"><span>{{ label }}</span><span class="stat-icon {{ color }}">{{ icon }}</span></div><strong>{{ value }}</strong><small>{{ hint }}</small></article>{% endfor %}
+</div>
+<div class="home-columns dashboard-columns">
+  <article class="panel"><div class="panel-heading"><div><h3>Consultations des 7 derniers jours</h3><p>Volume quotidien, deux sites confondus</p></div><span class="tag">7 derniers jours</span></div>
+    <div class="chart"><div class="chart-y">{% for v in scale %}<span>{{ v }}</span>{% endfor %}</div><div class="chart-main"><div class="grid-lines"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="chart-bars">{% for b in bars %}<div class="{% if b.today %}today{% endif %}" style="height:{{ b.height }}%" title="{{ b.value }} consultation(s)"><span>{{ b.value }}</span><i></i></div>{% endfor %}</div>
+      <div class="chart-x">{% for b in bars %}<span>{{ b.label }}</span>{% endfor %}</div></div></div>
+  </article>
+  <article class="panel"><div class="panel-heading"><div><h3>Répartition des patients</h3><p>Par établissement de création du dossier</p></div></div>
+    <div class="donut-wrap"><div class="donut" style="background:conic-gradient({{ donut }})"><div><b>{{ patients_total }}</b><small>Patients</small></div></div>
+      <div class="legend">{% for s in by_site %}<span><i class="dot-blue" style="background:{{ s.color }}"></i>{{ s.ville }} <b>{{ s.pct }}%</b></span>{% endfor %}</div></div>
+  </article>
+</div>
+<div class="home-columns">
+  <article class="panel"><div class="panel-heading"><div><h3>Taux d'occupation des lits</h3><p>Hospitalisations en cours</p></div></div>
+    {% for row in occupancy %}<div class="clinic-activity"><div class="clinic-symbol {% cycle 'douala' 'yaounde' %}">▣</div><div class="clinic-info"><b>{{ row.site.nom }}</b><small>{{ row.occupied }} lit(s) occupé(s) sur {{ row.site.capacite_lits }}</small><div class="progress"><i style="width:{{ row.rate }}%"></i></div></div><div class="clinic-number"><b>{{ row.rate }}%</b><small>Occupation</small></div></div>{% endfor %}
+  </article>
+  <article class="panel"><div class="panel-heading"><div><h3>Disponibilité et activité financière</h3><p>Pilotage de la direction</p></div></div>
+    <div class="kv two">
+      <div><small>État du service</small><b><span class="status {{ service.css }}">{{ service.label }}</span></b></div>
+      {% if revenue is not None %}<div><small>Encaissements du mois</small><b>{{ revenue|fcfa }}</b></div>{% endif %}
+    </div>
+  </article>
+</div>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Dernières activités</h3><p>Événements récents du réseau (sans données nominatives)</p></div>{% if user|can:"audit.all" %}<a class="text-link" href="{% url 'audit:list' %}">Journal complet →</a>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>ÉVÉNEMENT</th><th>OBJET</th><th>ÉTABLISSEMENT</th><th>DATE</th><th>STATUT</th></tr></thead><tbody>
+{% for e in recent %}<tr><td>{{ e.get_action_display }}</td><td>{{ e.object_type }}</td><td>{{ e.site_code|default:"Réseau" }}</td><td>{{ e.horodatage|date:"d/m/Y H:i" }}</td><td><span class="status {{ e.resultat|status_css }}">{{ e.get_resultat_display }}</span></td></tr>
+{% empty %}<tr><td colspan="5" class="empty">Aucune activité.</td></tr>{% endfor %}
+</tbody></table></div></article>
+{% endblock %}

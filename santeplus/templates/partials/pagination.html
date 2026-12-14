@@ -1,0 +1,9 @@
+{% if page.paginator.num_pages > 1 %}
+<div class="pagination">
+  <span>Page {{ page.number }} / {{ page.paginator.num_pages }} — {{ page.paginator.count }} élément(s)</span>
+  <span class="btn-row">
+    {% if page.has_previous %}<a class="btn secondary small" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.previous_page_number }}">← Précédente</a>{% endif %}
+    {% if page.has_next %}<a class="btn secondary small" href="?{% for k, v in request.GET.items %}{% if k != 'page' %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}page={{ page.next_page_number }}">Suivante →</a>{% endif %}
+  </span>
+</div>
+{% elif page.paginator.count %}<div class="pagination"><span>{{ page.paginator.count }} élément(s)</span></div>{% endif %}

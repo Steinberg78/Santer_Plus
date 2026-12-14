@@ -1,0 +1,8 @@
+{% load static %}<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Service indisponible | Santé Plus</title><link rel="stylesheet" href="{% static 'css/style.css' %}"><link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body><main class="main-area" style="margin:0 auto;padding-top:60px;max-width:760px">
+<article class="panel record-result"><div class="empty-illustration">⟳</div>
+{% if read_only %}<h3>Saisie momentanément impossible</h3><p>L'instance primaire est indisponible : le dossier reste consultable en lecture seule depuis la réplique, en attendant la bascule contrôlée par l'équipe technique.</p>
+{% else %}<h3>Service de données indisponible</h3><p>La base de données ne répond pas. L'équipe technique est alertée ; réessayez dans quelques instants.</p>{% endif %}
+<p class="mt btn-row" style="justify-content:center"><a class="btn primary" href="/">Retour à l'accueil</a></p>
+{% if technical and user.is_authenticated and user.role == "admin" %}<p class="mono muted mt">{{ technical }}</p>{% endif %}
+</article></main></body></html>

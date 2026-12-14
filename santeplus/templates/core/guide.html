@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Guide d'utilisation{% endblock %}
+{% block crumb %}Guide d'utilisation{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">GUIDE DE PRISE EN MAIN</span><h1>Guide d'utilisation — {{ user.get_role_display }}</h1><p>Procédures courtes pour les tâches autorisées par votre profil.</p></div></div>
+<div class="grid-2">
+<article class="panel"><div class="panel-heading"><div><h3>Bonnes pratiques de confidentialité</h3><p>Valables pour tous les profils</p></div></div>
+<ul class="notif-list">
+  <li>Votre compte est nominatif : ne communiquez jamais votre mot de passe.</li>
+  <li>Choisissez le bon site de rattachement à la connexion : il est enregistré sur chaque acte.</li>
+  <li>L'ouverture d'un dossier exige un motif ; il est conservé dans le journal d'audit.</li>
+  <li>La session se ferme après {{ session_idle_seconds|floatformat:0 }} secondes d'inactivité.</li>
+  <li>Un résultat affiché par le système ne remplace pas un avis médical.</li>
+</ul></article>
+<article class="panel"><div class="panel-heading"><div><h3>Procédures de votre profil</h3><p>{{ user.get_role_display }}</p></div></div>
+<ol class="steps">
+{% if user.role == "medecin" %}
+  <li><span class="n">1</span><div>Rechercher le patient<small>Menu Patients : identifiant SP-xxxxxx de préférence (homonymies).</small></div></li>
+  <li><span class="n">2</span><div>Justifier l'accès<small>Motif de prise en charge, valable 8 h pour ce dossier.</small></div></li>
+  <li><span class="n">3</span><div>Créer une consultation<small>Motif, examen clinique, conclusion et conduite à tenir ; auteur, date et site automatiques.</small></div></li>
+  <li><span class="n">4</span><div>Prescrire examens et traitements<small>Depuis la consultation ; les allergies connues sont signalées.</small></div></li>
+  <li><span class="n">5</span><div>Saisir les résultats et suivre<small>Statuts en cours / réalisé / clôturé ; admissions et sorties.</small></div></li>
+{% elif user.role == "infirmier" %}
+  <li><span class="n">1</span><div>Consulter les listes de travail<small>Menu Activité clinique : hospitalisés, prescriptions en cours.</small></div></li>
+  <li><span class="n">2</span><div>Ouvrir le dossier<small>Justifier l'accès (prise en charge).</small></div></li>
+  <li><span class="n">3</span><div>Saisir un soin<small>Constantes, administration rattachée à une prescription, observations.</small></div></li>
+  <li><span class="n">4</span><div>Marquer une prescription réalisée<small>Onglet Prescriptions → Suivi.</small></div></li>
+{% elif user.role == "caissier" %}
+  <li><span class="n">1</span><div>Créer le dossier si nécessaire<small>Identité minimale ; contrôle d'homonymie automatique.</small></div></li>
+  <li><span class="n">2</span><div>Émettre une facture<small>Menu Facturation → Nouvelle facture ; prestations du référentiel.</small></div></li>
+  <li><span class="n">3</span><div>Encaisser<small>Paiement total ou partiel ; référence obligatoire hors espèces.</small></div></li>
+  <li><span class="n">4</span><div>Annuler si besoin<small>Uniquement sans paiement, avec motif.</small></div></li>
+{% elif user.role == "admin" %}
+  <li><span class="n">1</span><div>Gérer les comptes<small>Création avec mot de passe provisoire, désactivation, réinitialisation, déverrouillage.</small></div></li>
+  <li><span class="n">2</span><div>Revoir les accès<small>Filtre « À revoir » : comptes inactifs depuis 90 jours.</small></div></li>
+  <li><span class="n">3</span><div>Superviser la réplication<small>Retard, file d'attente, erreurs ; contrôle de cohérence.</small></div></li>
+  <li><span class="n">4</span><div>Sauvegarder et tester la restauration<small>Sauvegardes chiffrées, restauration isolée vérifiée.</small></div></li>
+  <li><span class="n">5</span><div>Conduire le test de bascule<small>Scénario en 8 étapes, mesure du RPO et du RTO.</small></div></li>
+{% else %}
+  <li><span class="n">1</span><div>Suivre les indicateurs<small>Tableau de bord agrégé, sans donnée nominative.</small></div></li>
+  <li><span class="n">2</span><div>Contrôler la conformité<small>Journal d'audit : accès refusés, exports, administration.</small></div></li>
+  <li><span class="n">3</span><div>Exploiter les rapports<small>Activité par pathologie, occupation des lits.</small></div></li>
+{% endif %}
+</ol></article>
+</div>
+{% endblock %}

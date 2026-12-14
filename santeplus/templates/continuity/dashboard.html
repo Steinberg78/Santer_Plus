@@ -1,0 +1,123 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Continuité de service{% endblock %}
+{% block crumb %}Continuité de service{% endblock %}
+{% block content %}
+{% with state=status.state primary=status.primary %}
+<div class="page-title"><div><span class="eyebrow">DISPONIBILITÉ DU SERVICE</span><h1>Continuité de service</h1><p>Supervision de la réplication, test de bascule (RPO/RTO) et sauvegardes indépendantes.</p></div>
+{% if state.mode == "normal" %}<span class="status done">● Système opérationnel</span>{% elif state.mode == "degraded" %}<span class="status blocked">● Primaire indisponible — lecture seule</span>{% elif state.mode == "failover" %}<span class="status pending">● Service maintenu sur la réplique</span>{% else %}<span class="status pending">● Resynchronisation</span>{% endif %}</div>
+
+<div class="server-grid">
+  <article class="server-card"><div class="server-top"><span class="server-icon">▣</span>
+    {% if status.primary_reachable %}<span class="status done">En ligne</span>{% else %}<span class="status blocked">Hors ligne</span>{% endif %}</div>
+    <span class="eyebrow">INSTANCE PRIMAIRE</span><h2>{% if native %}Nœud A — port 3307{% else %}Base santeplus_primary{% endif %}</h2><p>{% if state.mode == "failover" %}Ancienne instance active, en attente de retour{% else %}Reçoit les écritures de l'application{% endif %}</p>
+    {% if primary %}
+    <div class="server-metrics"><span>{% if native %}Transactions GTID non appliquées sur la réplique{% else %}Changements en attente de réplication{% endif %}</span><b>{{ primary.pending }}</b></div>
+    <div class="server-metrics"><span>Retard de réplication</span><b>{{ primary.lag_seconds|duration }}</b></div>
+    {% if not native %}<div class="server-metrics"><span>Dernier point synchronisé</span><b>#{{ primary.last_applied_seq|default:"—" }} {{ primary.last_applied_at|date:"d/m H:i:s" }}</b></div>{% endif %}
+    <div class="progress"><i style="width:{% if primary.pending %}{% if status.lag_alert %}35{% else %}85{% endif %}{% else %}100{% endif %}%"></i></div>
+    {% if primary.error %}<p class="errors small-text mt">Erreur de synchronisation (entrée #{{ primary.error_seq }}) : {{ primary.error|truncatechars:220 }}</p>{% endif %}
+    {% else %}<div class="server-metrics"><span>Journal non consultable</span><b>Instance arrêtée</b></div><div class="progress"><i style="width:0%"></i></div>{% endif %}
+  </article>
+  <article class="server-card"><div class="server-top"><span class="server-icon secondary-server">▣</span>
+    {% if not status.replica_reachable %}<span class="status blocked">Injoignable</span>{% elif state.mode == "failover" %}<span class="status pending">Active (promue)</span>{% elif state.mode == "degraded" %}<span class="status pending">Lecture seule — relais</span>{% else %}<span class="status done">Synchronisée</span>{% endif %}</div>
+    <span class="eyebrow">INSTANCE RÉPLIQUE</span><h2>{% if native %}Nœud B — port 3308{% else %}Base santeplus_replica{% endif %}</h2><p>{% if native %}Serveur MySQL distinct, réplication GTID chiffrée (SSL), <b>{% if state.mode == "failover" %}promu en écriture{% else %}super_read_only{% endif %}</b>{% else %}Session MySQL en <b>{% if state.mode == "failover" %}lecture/écriture{% else %}READ ONLY{% endif %}</b> pour l'application{% endif %}</p>
+    {% if status.replica %}
+    <div class="server-metrics"><span>Saisies réalisées depuis la bascule</span><b>{{ status.replica.pending }}</b></div>
+    {% endif %}
+    <div class="server-metrics"><span>Mode du cluster</span><b>{{ state.mode }}</b></div>
+    <div class="server-metrics"><span>Audit en file locale</span><b>{{ spool }}</b></div>
+    <div class="progress"><i style="width:100%"></i></div>
+  </article>
+</div>
+
+
+{% if native and status.native %}
+<article class="panel table-panel mb"><div class="panel-heading"><div><h3>Instances MySQL (réplication native GTID)</h3><p>Processus mysqld distincts, données hors OneDrive : <span class="mono">{{ data_root }}</span></p></div>
+{% if status.native.threads_ok %}<span class="status done">Fils IO/SQL actifs</span>{% elif state.mode == "normal" %}<span class="status blocked">Réplication interrompue</span>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>NŒUD</th><th>PORT</th><th>ÉTAT</th><th>RÔLE</th><th>FILS IO / SQL</th><th>RETARD</th><th>GTID EXÉCUTÉS</th></tr></thead><tbody>
+{% for n in status.native.nodes %}<tr><td><b>{{ n.label }}</b></td><td class="mono">{{ n.port }}</td>
+<td>{% if n.running %}<span class="status done">En marche</span>{% elif n.initialized %}<span class="status blocked">Arrêté</span>{% else %}<span class="status neutral">Non initialisé</span>{% endif %}</td>
+<td>{% if n.running %}{% if n.status.configured %}Réplique{% elif n.status.super_read_only %}Lecture seule{% else %}Primaire (écriture){% endif %}{% else %}—{% endif %}</td>
+<td>{% if n.status.configured %}{{ n.status.io_running }} / {{ n.status.sql_running }}{% else %}—{% endif %}</td>
+<td>{% if n.status.configured %}{{ n.status.seconds_behind|default_if_none:"—" }} s{% else %}—{% endif %}</td>
+<td class="mono wrap" style="max-width:420px">{{ n.gtid|truncatechars:90|default:"—" }}</td></tr>
+{% if n.status.io_error or n.status.sql_error %}<tr><td colspan="7" class="errors small-text">{{ n.status.io_error }} {{ n.status.sql_error }}</td></tr>{% endif %}
+{% endfor %}</tbody></table></div></article>
+{% endif %}
+<article class="panel mb"><div class="panel-heading"><div><h3>Supervision de la réplication</h3><p>Seuil d'alerte de retard : {{ lag_alert_seconds }} s — objectif RPO : {{ rpo_target|duration }}</p></div>
+<div class="btn-row">
+  <form method="post" action="{% url 'continuity:sync' %}">{% csrf_token %}<button class="btn secondary small" type="submit"{% if state.mode != "normal" %} disabled{% endif %}>⟳ {% if native %}Relancer la réplication{% else %}Synchroniser maintenant{% endif %}</button></form>
+  <form method="post" action="{% url 'continuity:consistency' %}">{% csrf_token %}<button class="btn secondary small" type="submit"{% if state.mode != "normal" %} disabled{% endif %}>✓ Contrôler la cohérence</button></form>
+  <form method="post" action="{% url 'continuity:rebuild' %}" data-confirm="Reconstruire entièrement la réplique depuis le primaire ?">{% csrf_token %}<button class="btn danger small" type="submit"{% if state.mode != "normal" %} disabled{% endif %}>Reconstruire la réplique</button></form>
+</div></div>
+{% if consistency %}
+<div class="alert {% if consistency.ok %}success{% else %}warning{% endif %}"><span>Contrôle du {{ consistency.checked_at }} : {% if consistency.ok %}les deux instances sont identiques (volumétrie et sommes de contrôle).{% else %}écarts détectés — vérifiez la file d'attente de réplication.{% endif %}</span></div>
+<div class="table-wrap"><table><thead><tr><th>TABLE</th><th class="right">PRIMAIRE</th><th class="right">RÉPLIQUE</th><th>CHECKSUM PRIMAIRE</th><th>CHECKSUM RÉPLIQUE</th><th>ÉTAT</th></tr></thead><tbody>
+{% for t in consistency.tables %}<tr><td class="mono">{{ t.table }}</td><td class="right">{{ t.primary }}</td><td class="right">{{ t.replica }}</td><td class="mono">{{ t.checksum_primary }}</td><td class="mono">{{ t.checksum_replica }}</td><td>{% if t.identical %}<span class="status done">Identique</span>{% else %}<span class="status blocked">Écart</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+</article>
+
+<article class="panel failover-panel" style="display:block">
+  <div class="panel-heading"><div><span class="eyebrow">TEST DE REPRISE APRÈS SINISTRE — SCÉNARIO §6.6.1</span><h3>Test de panne, de bascule et de retour à la normale{% if test %} — test #{{ test.pk }}{% endif %}</h3><p>Environnement isolé et données fictives exclusivement. Chaque étape est horodatée et journalisée.</p></div>
+  {% if test and test.status == "prepared" %}<form method="post" action="{% url 'continuity:failover' 'cancel' %}">{% csrf_token %}<button class="btn secondary small" type="submit">Annuler le test</button></form>{% endif %}</div>
+  <ol class="steps">
+  {% for s in steps %}
+    <li class="{% if s.done %}done{% elif s.current %}current{% endif %}"><span class="n">{% if s.done %}✓{% else %}{{ s.n }}{% endif %}</span><div><b>{{ s.title }}</b><small>{{ s.text }}</small></div>
+    <div>{% if s.action == "failback" %}
+      <form method="post" action="{% url 'continuity:failover' s.action %}" class="btn-row" data-confirm="Rétablir le primaire et resynchroniser les deux instances ?">{% csrf_token %}<input class="input" name="notes" placeholder="Observations / anomalies" style="width:240px;height:34px"><button class="btn primary small" type="submit">{{ s.label }}</button></form>
+    {% elif s.action %}
+      <form method="post" action="{% url 'continuity:failover' s.action %}"{% if s.action == "simulate_outage" %} data-confirm="{% if native %}Arrêter brutalement le processus mysqld du nœud A ? L'application passera en lecture seule sur le nœud B.{% else %}Simuler l'arrêt de l'instance primaire ? L'application passera en lecture seule.{% endif %}"{% endif %}>{% csrf_token %}<button class="btn {% if s.action == 'simulate_outage' %}danger{% else %}primary{% endif %} small" type="submit">{{ s.label }}</button></form>
+    {% elif s.done %}<span class="status done">Fait</span>{% endif %}</div></li>
+  {% endfor %}
+  </ol>
+</article>
+
+<div class="rpo-grid mt">
+  {% with last=tests.0 %}
+  <article class="metric-card {% if last and last.rpo_seconds is not None %}{% if last.rpo_seconds|within:rpo_target %}ok{% else %}ko{% endif %}{% endif %}"><span>RPO observé (dernier test)</span><b>{% if last and last.rpo_seconds is not None %}{{ last.rpo_seconds|duration }}{% else %}À mesurer{% endif %}</b><p>Objectif : ≤ {{ rpo_target|duration }}. {% if last and last.lost_transactions is not None %}{{ last.lost_transactions }} changement(s) non répliqué(s) à l'arrêt.{% endif %}</p></article>
+  <article class="metric-card {% if last and last.rto_seconds is not None %}{% if last.rto_seconds|within:rto_target %}ok{% else %}ko{% endif %}{% endif %}"><span>RTO observé (dernier test)</span><b>{% if last and last.rto_seconds is not None %}{{ last.rto_seconds|duration }}{% else %}À mesurer{% endif %}</b><p>Objectif : ≤ {{ rto_target|duration }} pour le service prioritaire.</p></article>
+  {% endwith %}
+  <article class="metric-card"><span>Dernière sauvegarde complète</span><b>{% if last_full %}{{ last_full.started_at|date:"d/m H:i" }}{% else %}Aucune{% endif %}</b><p>{% if last_full %}{{ last_full.get_status_display }} — {{ last_full.size_bytes|filesize }}, chiffrée AES (Fernet).{% endif %} {% if last_restore %}Dernier test de restauration : {{ last_restore.get_status_display|lower }} le {{ last_restore.started_at|date:"d/m" }}.{% endif %}</p></article>
+</div>
+
+<article class="panel table-panel mt"><div class="panel-heading"><div><h3>Historique des tests de bascule</h3><p>Rapport de tests : panne, bascule, restauration, RPO et RTO mesurés</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>DÉMARRÉ</th><th>PAR</th><th>STATUT</th><th>NON RÉPLIQUÉS</th><th>RPO</th><th>RTO</th><th></th></tr></thead><tbody>
+{% for t in tests %}<tr><td>{{ t.pk }}</td><td>{{ t.started_at|date:"d/m/Y H:i" }}</td><td>{{ t.started_by }}</td><td><span class="status {{ t.status|status_css }}">{{ t.get_status_display }}</span></td><td>{{ t.lost_transactions|default_if_none:"—" }}</td><td>{{ t.rpo_seconds|duration }}</td><td>{{ t.rto_seconds|duration }}</td><td><a class="row-action" href="{% url 'continuity:test_detail' t.pk %}">Rapport →</a></td></tr>
+{% empty %}<tr><td colspan="8" class="empty">Aucun test réalisé.</td></tr>{% endfor %}</tbody></table></div></article>
+
+<div class="home-columns">
+<article class="panel"><div class="panel-heading"><div><h3>Sauvegardes</h3><p>Stockage séparé : {{ schedule.updated_by|default:"configuration initiale" }}</p></div>
+<div class="btn-row">
+  <form method="post" action="{% url 'continuity:backup' 'full' %}">{% csrf_token %}<button class="btn primary small" type="submit">↓ Complète maintenant</button></form>
+  <form method="post" action="{% url 'continuity:backup' 'incremental' %}">{% csrf_token %}<button class="btn secondary small" type="submit">↓ Incrémentale</button></form>
+</div></div>
+<form method="post" action="{% url 'continuity:schedule' %}" novalidate>{% csrf_token %}
+  <div class="form-grid">{% for f in schedule_form %}{% field f %}{% endfor %}</div>
+  <div class="form-actions"><span class="small-text muted" style="margin-right:auto">Dernière complète planifiée : {{ schedule.last_full_run|date:"d/m H:i"|default:"—" }} · dernière incrémentale : {{ schedule.last_incremental_run|date:"d/m H:i"|default:"—" }}</span><button class="btn secondary small" type="submit">Enregistrer la planification</button></div>
+</form>
+</article>
+<article class="panel"><div class="panel-heading"><div><h3>Journal d'exploitation</h3><p>Réplication, bascule et sauvegardes</p></div></div>
+<ul class="notif-list">{% for e in events %}<li><span class="status {% if e.level == 'error' %}blocked{% elif e.level == 'warning' %}pending{% else %}secure{% endif %}">{{ e.created_at|date:"d/m H:i" }}</span><span class="wrap small-text">{{ e.message|truncatechars:170 }}</span></li>{% empty %}<li class="empty">Aucun événement.</li>{% endfor %}</ul>
+</article>
+</div>
+
+
+<article class="panel mb"><div class="panel-heading"><div><h3>Restauration à une date (point-in-time)</h3><p>{% if native %}Sauvegarde complète + rejeu des journaux binaires archivés et en ligne jusqu'à la seconde demandée, dans le bac à sable isolé (port 3309).{% else %}Sauvegarde complète + rejeu du journal de réplication jusqu'à la date demandée, dans la base isolée santeplus_pitr.{% endif %}</p></div>
+{% if native and sandbox %}<div class="btn-row">{% if sandbox.running %}<span class="status pending">Bac à sable en marche</span><form method="post" action="{% url 'continuity:sandbox_stop' %}">{% csrf_token %}<button class="btn secondary small" type="submit">Arrêter</button></form>{% else %}<span class="status neutral">Bac à sable arrêté</span>{% endif %}</div>{% endif %}</div>
+<form method="post" action="{% url 'continuity:pitr' %}" class="btn-row" data-confirm="Reconstituer l'état des données à cette date dans l'environnement isolé ?">{% csrf_token %}
+  <div class="field" style="margin:0">{{ pitr_form.target_time }}</div><button class="btn primary small" type="submit">↺ Restaurer à cette date</button></form>
+{% if pitr_records %}<ul class="notif-list mt">{% for r in pitr_records %}<li><span class="status {{ r.status|status_css }}">#{{ r.pk }}</span><span class="wrap small-text">Cible {{ r.target_time|date:"d/m/Y H:i:s" }} — {{ r.message|truncatechars:200 }}</span></li>{% endfor %}</ul>{% endif %}
+</article>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Historique des sauvegardes et restaurations</h3><p>Empreinte SHA-256 et volumétrie contrôlées à chaque restauration de test</p></div></div>
+<div class="table-wrap"><table><thead><tr><th>#</th><th>TYPE</th><th>DÉBUT</th><th>DURÉE</th><th>BASE</th><th>TAILLE</th><th>LIGNES</th><th>STATUT</th><th>MESSAGE</th><th></th></tr></thead><tbody>
+{% for b in backups %}<tr><td>{{ b.pk }}</td><td>{{ b.get_kind_display }}{% if b.scheduled %} <span class="muted">(planifiée)</span>{% endif %}{% if b.source %}<br><span class="muted">de #{{ b.source_id }}</span>{% endif %}</td><td>{{ b.started_at|date:"d/m/Y H:i:s" }}</td><td>{{ b.duration_seconds|duration }}</td><td class="mono">{{ b.database }}</td><td>{{ b.size_bytes|filesize }}</td><td>{{ b.total_rows }}</td>
+<td><span class="status {{ b.status|status_css }}">{{ b.get_status_display }}</span></td><td class="wrap small-text" style="max-width:260px">{{ b.message|truncatechars:140 }}{% if b.sha256 %}<br><span class="mono muted">{{ b.sha256|truncatechars:20 }}</span>{% endif %}</td>
+<td class="btn-row">{% if b.status == "success" and b.kind != "restore_test" %}
+  <form method="post" action="{% url 'continuity:backup_verify' b.pk %}">{% csrf_token %}<button class="row-action" type="submit">Vérifier</button></form>
+  {% if b.kind == "full" %}<form method="post" action="{% url 'continuity:backup_restore' b.pk %}">{% csrf_token %}<button class="row-action" type="submit">Tester la restauration</button></form>{% endif %}
+{% endif %}</td></tr>
+{% empty %}<tr><td colspan="10" class="empty">Aucune sauvegarde.</td></tr>{% endfor %}</tbody></table></div></article>
+<div class="bottom-note"><span>ⓘ</span><p>La réplication n'est pas une sauvegarde : une suppression ou une corruption serait propagée à la réplique. Les sauvegardes chiffrées et les tests de restauration isolés restent obligatoires.</p></div>
+{% endwith %}
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}{{ patient.identifiant }}{% endblock %}
+{% block crumb %}Dossier {{ patient.identifiant }}{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">INFORMATIONS CONFIDENTIELLES</span><h1>Dossier patient</h1><p>Identité et historique — accès tracé.</p></div>
+<div class="btn-row">
+  {% if user|can:"consultation.write" %}<a class="btn primary" href="{% url 'clinical:consultation_create' patient.identifiant %}">＋ Consultation</a>{% endif %}
+  {% if user|can:"soin.write" %}<a class="btn primary" href="{% url 'clinical:soin_create' patient.identifiant %}">＋ Soin infirmier</a>{% endif %}
+  {% if user|can:"billing.manage" %}<a class="btn primary" href="{% url 'billing:create' %}?patient={{ patient.identifiant }}">＋ Facture</a>{% endif %}
+</div></div>
+{% include "partials/patient_banner.html" %}
+<nav class="tabs">{% for key, label in tabs %}<a href="?onglet={{ key }}" class="{% if key == tab %}active{% endif %}">{{ label }}</a>{% endfor %}</nav>
+
+{% if tab == "identite" %}
+<div class="grid-2">
+<article class="panel">
+  <div class="panel-heading"><div><h3>Identité</h3><p>Créé le {{ patient.created_at|date:"d/m/Y" }} à {{ patient.site_creation.ville }}{% if user|can:"patient.identity_full" %} par {{ patient.created_by }}{% endif %}</p></div>
+  {% if user|can:"patient.identity_edit" %}<a class="text-link" href="{% url 'clinical:identity_edit' patient.identifiant %}">Modifier →</a>{% endif %}</div>
+  <div class="kv">
+    <div><small>Identifiant</small><b class="mono">{{ patient.identifiant }}</b></div>
+    <div><small>Nom</small><b>{{ patient.nom }}</b></div>
+    <div><small>Prénom</small><b>{{ patient.prenom }}</b></div>
+    <div><small>Date de naissance</small><b>{{ patient.date_naissance|date:"d/m/Y" }}</b></div>
+    <div><small>Sexe</small><b>{{ patient.get_sexe_display }}</b></div>
+    <div><small>Téléphone</small><b>{{ patient.telephone|default:"—" }}</b></div>
+    {% if user|can:"patient.identity_full" %}
+    <div><small>Groupe sanguin</small><b>{{ patient.groupe_sanguin|default:"—" }}</b></div>
+    <div><small>Adresse</small><b>{{ patient.adresse|default:"—" }} {{ patient.ville }}</b></div>
+    <div><small>Profession</small><b>{{ patient.profession|default:"—" }}</b></div>
+    <div><small>E-mail</small><b>{{ patient.email|default:"—" }}</b></div>
+    <div><small>Personne à prévenir</small><b>{{ patient.contact_urgence_nom|default:"—" }} {{ patient.contact_urgence_telephone }}</b></div>
+    <div><small>Version de la fiche</small><b>v{{ patient.version }}{% if patient.updated_by %} — {{ patient.updated_by }}{% endif %}</b></div>
+    {% endif %}
+  </div>
+</article>
+<article class="panel">
+  <div class="panel-heading"><div><h3>Situation actuelle</h3><p>Repères pour la prise en charge</p></div></div>
+  {% if user|can:"medical.read" %}
+  <div class="kv two">
+    <div><small>Dernière consultation</small><b>{% if last_consultation %}<a href="{% url 'clinical:consultation_detail' last_consultation.pk %}">{{ last_consultation.date_heure|date:"d/m/Y H:i" }}</a>{% else %}—{% endif %}</b></div>
+    <div><small>Auteur / établissement</small><b>{% if last_consultation %}{{ last_consultation.medecin }} — {{ last_consultation.site.ville }}{% else %}—{% endif %}</b></div>
+    <div><small>Hospitalisation en cours</small><b>{% if active_hospitalisation %}{{ active_hospitalisation.service }} — ch. {{ active_hospitalisation.chambre }} lit {{ active_hospitalisation.lit }} ({{ active_hospitalisation.site.ville }}){% else %}Non{% endif %}</b></div>
+    <div><small>Allergies connues</small><b>{% for a in allergies %}{{ a.libelle }}{% if not forloop.last %}, {% endif %}{% empty %}Aucune renseignée{% endfor %}</b></div>
+  </div>
+  {% else %}
+  <p class="small-text muted">Votre profil n'a pas accès aux données médicales (identité minimale et facturation uniquement).</p>
+  {% endif %}
+</article>
+</div>
+
+{% elif tab == "historique" %}
+<article class="panel"><div class="panel-heading"><div><h3>Historique chronologique</h3><p>Événements autorisés pour votre profil — auteur, date et site.</p></div></div>
+<ul class="timeline">{% for e in timeline %}<li><span class="t-icon">{{ e.icon }}</span><div><b>{{ e.kind }} — {% if e.url %}<a href="{{ e.url }}">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}</b><small>{{ e.date|date:"d/m/Y H:i" }} · {{ e.author }} · {{ e.site.nom }}</small>{% if e.detail %}<p>{{ e.detail }}</p>{% endif %}</div></li>
+{% empty %}<li class="empty">Aucun événement.</li>{% endfor %}</ul></article>
+
+{% elif tab == "antecedents" %}
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Antécédents</h3><p>Médicaux, chirurgicaux, familiaux, allergies, traitements</p></div>{% if user|can:"antecedent.write" %}<a class="btn primary small" href="{% url 'clinical:antecedent_create' patient.identifiant %}">＋ Ajouter</a>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>TYPE</th><th>LIBELLÉ</th><th>DEPUIS</th><th>PRÉCISIONS</th><th>SAISI PAR</th><th>SITE</th></tr></thead><tbody>
+{% for a in antecedents %}<tr><td>{% if a.type == "allergie" %}<span class="allergy">{{ a.get_type_display }}</span>{% else %}{{ a.get_type_display }}{% endif %}</td><td><b>{{ a.libelle }}</b></td><td>{{ a.date_debut|date:"m/Y"|default:"—" }}</td><td class="wrap">{{ a.details|default:"—" }}</td><td>{{ a.auteur }}</td><td>{{ a.site.code }}</td></tr>
+{% empty %}<tr><td colspan="6" class="empty">Aucun antécédent renseigné.</td></tr>{% endfor %}</tbody></table></div></article>
+
+{% elif tab == "consultations" %}
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Consultations</h3><p>Comptes rendus — auteur, date et site obligatoires</p></div>{% if user|can:"consultation.write" %}<a class="btn primary small" href="{% url 'clinical:consultation_create' patient.identifiant %}">＋ Nouvelle consultation</a>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>DATE</th><th>MOTIF</th><th>DIAGNOSTIC</th><th>MÉDECIN</th><th>SITE</th><th>CONTRÔLE</th><th></th></tr></thead><tbody>
+{% for c in consultations %}<tr><td>{{ c.date_heure|date:"d/m/Y H:i" }}</td><td class="wrap"><b>{{ c.motif }}</b></td><td class="wrap">{{ c.diagnostic|default:"—" }}</td><td>{{ c.medecin }}</td><td>{{ c.site.code }}</td><td>{{ c.prochain_controle|date:"d/m/Y"|default:"—" }}</td><td><a class="row-action" href="{% url 'clinical:consultation_detail' c.pk %}">Voir →</a></td></tr>
+{% empty %}<tr><td colspan="7" class="empty">Aucune consultation.</td></tr>{% endfor %}</tbody></table></div></article>
+
+{% elif tab == "examens" %}
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Examens</h3><p>Saisie et résultats — statut en cours / réalisé / clôturé</p></div>{% if user|can:"examen.write" %}<a class="btn primary small" href="{% url 'clinical:examen_create' patient.identifiant %}">＋ Prescrire un examen</a>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>PRESCRIT LE</th><th>EXAMEN</th><th>PRESCRIPTEUR</th><th>SITE</th><th>RÉALISÉ LE</th><th>RÉSULTAT</th><th>STATUT</th><th></th></tr></thead><tbody>
+{% for e in examens %}<tr><td>{{ e.date_prescription|date:"d/m/Y" }}</td><td><b>{{ e.type_examen }}</b>{% if e.indication %}<br><span class="muted">{{ e.indication }}</span>{% endif %}</td><td>{{ e.prescripteur }}</td><td>{{ e.site.code }}</td><td>{{ e.date_realisation|date:"d/m/Y"|default:"—" }}</td><td class="wrap">{{ e.resultat|default:"—" }}{% if e.interpretation %}<br><span class="muted">{{ e.interpretation }}</span>{% endif %}</td><td><span class="status {{ e.statut|status_css }}">{{ e.get_statut_display }}</span></td>
+<td>{% if user|can:"examen.write" and e.statut != "cloture" %}<a class="row-action" href="{% url 'clinical:examen_result' e.pk %}">{% if e.statut == "en_cours" %}Saisir le résultat{% else %}Compléter / clôturer{% endif %} →</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="empty">Aucun examen.</td></tr>{% endfor %}</tbody></table></div></article>
+
+{% elif tab == "prescriptions" %}
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Prescriptions</h3><p>Traçabilité du prescripteur et suivi d'exécution</p></div>{% if user|can:"prescription.write" %}<a class="btn primary small" href="{% url 'clinical:prescription_create' patient.identifiant %}">＋ Nouvelle prescription</a>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>DATE</th><th>MÉDICAMENT / ACTE</th><th>POSOLOGIE</th><th>DURÉE</th><th>PRESCRIPTEUR</th><th>STATUT</th><th></th></tr></thead><tbody>
+{% for p in prescriptions %}<tr><td>{{ p.date_prescription|date:"d/m/Y" }}</td><td><b>{{ p.medicament }}</b><br><span class="muted">{{ p.get_voie_display }}</span></td><td class="wrap">{{ p.posologie }}{% if p.instructions %}<br><span class="muted">{{ p.instructions }}</span>{% endif %}</td><td>{{ p.duree_jours }} j</td><td>{{ p.prescripteur }} ({{ p.site.code }})</td>
+<td><span class="status {{ p.statut|status_css }}">{{ p.get_statut_display }}</span>{% if p.cloture_par %}<br><span class="muted small-text">{{ p.cloture_par }} — {{ p.date_cloture|date:"d/m/Y" }}</span>{% endif %}</td>
+<td class="btn-row">{% if p.statut != "cloture" %}{% if user|can:"soin.write" and p.statut == "en_cours" %}<a class="row-action" href="{% url 'clinical:soin_create' patient.identifiant %}?prescription={{ p.pk }}">Administrer</a>{% endif %}{% if user|can:"prescription.execute" %}<a class="row-action" href="{% url 'clinical:prescription_status' p.pk %}">Suivi →</a>{% endif %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="7" class="empty">Aucune prescription.</td></tr>{% endfor %}</tbody></table></div></article>
+
+{% elif tab == "hospitalisations" %}
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Hospitalisations</h3><p>Admissions et sorties — dates cohérentes et site associé</p></div>{% if user|can:"hospitalisation.write" and not active_hospitalisation %}<a class="btn primary small" href="{% url 'clinical:hospitalisation_create' patient.identifiant %}">＋ Admission</a>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>ADMISSION</th><th>SORTIE</th><th>SITE / SERVICE</th><th>CHAMBRE</th><th>MOTIF</th><th>MÉDECIN</th><th>STATUT</th><th></th></tr></thead><tbody>
+{% for h in hospitalisations %}<tr><td>{{ h.date_admission|date:"d/m/Y H:i" }}</td><td>{{ h.date_sortie|date:"d/m/Y H:i"|default:"—" }}</td><td>{{ h.site.code }} — {{ h.service }}</td><td>{{ h.chambre }} / {{ h.lit }}</td><td class="wrap">{{ h.motif }}{% if h.compte_rendu_sortie %}<br><span class="muted">{{ h.get_mode_sortie_display }} : {{ h.compte_rendu_sortie }}</span>{% endif %}</td><td>{{ h.medecin_responsable }}</td>
+<td><span class="status {{ h.statut|status_css }}">{{ h.get_statut_display }}</span> <span class="muted">{{ h.duree_jours }} j</span></td>
+<td>{% if user|can:"hospitalisation.write" and h.statut == "en_cours" %}<a class="row-action" href="{% url 'clinical:hospitalisation_discharge' h.pk %}">Sortie →</a>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8" class="empty">Aucune hospitalisation.</td></tr>{% endfor %}</tbody></table></div></article>
+
+{% elif tab == "soins" %}
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Soins infirmiers</h3><p>Actes et surveillance</p></div>{% if user|can:"soin.write" %}<a class="btn primary small" href="{% url 'clinical:soin_create' patient.identifiant %}">＋ Saisir un soin</a>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>DATE</th><th>SOIN</th><th>DESCRIPTION</th><th>CONSTANTES</th><th>INFIRMIER</th><th>SITE</th></tr></thead><tbody>
+{% for s in soins %}<tr><td>{{ s.date_heure|date:"d/m/Y H:i" }}</td><td><b>{{ s.get_type_soin_display }}</b>{% if s.prescription %}<br><span class="muted">{{ s.prescription.medicament }}</span>{% endif %}</td><td class="wrap">{{ s.description }}{% if s.observations %}<br><span class="muted">{{ s.observations }}</span>{% endif %}</td>
+<td>{% if s.temperature %}{{ s.temperature }} °C · {% endif %}{% if s.tension_systolique %}{{ s.tension_systolique }}/{{ s.tension_diastolique }} · {% endif %}{% if s.pouls %}{{ s.pouls }} bpm · {% endif %}{% if s.saturation %}SpO2 {{ s.saturation }} %{% endif %}</td><td>{{ s.infirmier }}</td><td>{{ s.site.code }}</td></tr>
+{% empty %}<tr><td colspan="6" class="empty">Aucun soin enregistré.</td></tr>{% endfor %}</tbody></table></div></article>
+
+{% elif tab == "facturation" %}
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Facturation</h3><p>{% if user|can:"billing.manage" %}Opérations financières du patient{% else %}Lecture limitée (médecin){% endif %}</p></div>{% if user|can:"billing.manage" %}<a class="btn primary small" href="{% url 'billing:create' %}?patient={{ patient.identifiant }}">＋ Nouvelle facture</a>{% endif %}</div>
+<div class="table-wrap"><table><thead><tr><th>NUMÉRO</th><th>DATE</th><th>SITE</th><th class="right">MONTANT</th><th class="right">RESTE DÛ</th><th>STATUT</th><th></th></tr></thead><tbody>
+{% for f in factures %}<tr><td class="mono">{{ f.numero }}</td><td>{{ f.date_emission|date:"d/m/Y" }}</td><td>{{ f.site.code }}</td><td class="right">{{ f.montant_total|fcfa }}</td><td class="right">{{ f.reste_a_payer|fcfa }}</td><td><span class="status {{ f.statut|status_css }}">{{ f.get_statut_display }}</span></td><td><a class="row-action" href="{% url 'billing:detail' f.pk %}">Voir →</a></td></tr>
+{% empty %}<tr><td colspan="7" class="empty">Aucune facture.</td></tr>{% endfor %}</tbody></table></div></article>
+{% endif %}
+<div class="bottom-note"><span>♢</span><p>Accès justifié : « {{ motif }} ». Cette consultation est inscrite dans le journal d'audit.</p></div>
+{% endblock %}

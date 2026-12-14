@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Rôles & droits{% endblock %}
+{% block crumb %}Rôles & droits{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">CONFIDENTIALITÉ & CONTRÔLE</span><h1>Rôles et matrice des droits</h1><p>Principe du moindre privilège, appliqué dans l'application et dans la base (rôles SQL, vues, GRANT/REVOKE).</p></div><span class="secure-label">♢ Contrôle d'accès actif</span></div>
+<div class="role-grid" style="grid-template-columns:repeat(5,1fr)">
+  {% for c in cards %}<article class="role-card"><span class="role-icon {{ c.css }}">{{ c.icon }}</span><h3>{{ c.label }}</h3><p>{{ c.text }}</p><span class="permission">{{ c.permission }} — {{ c.count }} compte(s)</span></article>{% endfor %}
+</div>
+<article class="panel table-panel">
+  <div class="panel-heading"><div><h3>Matrice des habilitations applicatives</h3><p>Chaque refus est journalisé (« Accès refusé »).</p></div></div>
+  <div class="table-wrap"><table class="matrix"><thead><tr><th>HABILITATION</th>{% for v, l in roles %}<th>{{ l|upper }}</th>{% endfor %}</tr></thead><tbody>
+  {% for row in matrix %}<tr><td>{{ row.label }} <span class="muted mono">{{ row.code }}</span></td>{% for allowed in row.roles %}<td>{% if allowed %}<span class="yes">✓</span>{% else %}<span class="no">—</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table></div>
+</article>
+<article class="panel table-panel">
+  <div class="panel-heading"><div><h3>Rôles SQL et tests de privilèges</h3><p>Des comptes MySQL temporaires reçoivent chaque rôle et tentent des accès autorisés et interdits.</p></div>
+  {% if user|can:"admin.users" %}<form method="post" action="{% url 'accounts:sql_tests' %}">{% csrf_token %}<button class="btn primary small" type="submit">▶ Lancer les tests</button></form>{% endif %}</div>
+  {% if sql_tests %}
+  <div class="table-wrap"><table><thead><tr><th>RÔLE SQL</th><th>CONTRÔLE</th><th>REQUÊTE</th><th>ATTENDU</th><th>OBTENU</th><th>VERDICT</th></tr></thead><tbody>
+  {% for r in sql_tests.results %}<tr><td class="mono">{{ r.role }}</td><td>{{ r.label }}</td><td class="mono wrap">{{ r.sql }}</td>
+  <td>{{ r.expected|yesno:"Autorisé,Refusé" }}</td><td title="{{ r.error }}">{{ r.allowed|yesno:"Autorisé,Refusé" }}</td>
+  <td>{% if r.ok %}<span class="status done">Conforme</span>{% else %}<span class="status blocked">Écart</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="small-text muted" style="padding:0 19px 15px">Exécuté le {{ sql_tests.at }}.</p>
+  {% else %}
+  <div class="query-list" style="padding:0 19px 19px">
+    <div><span>R1</span><b>sp_role_medecin</b><small>Tables cliniques en lecture/écriture, vue de facturation en lecture.</small></div>
+    <div><span>R2</span><b>sp_role_infirmier</b><small>Vue de soins, saisie des soins, mise à jour du seul statut des prescriptions (droit par colonne).</small></div>
+    <div><span>R3</span><b>sp_role_caissier</b><small>Vue d'identité minimale et tables de facturation ; REVOKE sur patient et consultation.</small></div>
+    <div><span>R4</span><b>sp_role_admin / direction</b><small>Comptes et référentiels ; indicateurs agrégés ; aucune donnée clinique.</small></div>
+    <div><span>R5</span><b>sp_role_application</b><small>DML sur les tables métier ; REVOKE UPDATE/DELETE sur le journal d'audit.</small></div>
+    <div><span>T</span><b>Déclencheurs d'audit</b><small>Toute modification ou suppression du journal est rejetée, même pour un DBA.</small></div>
+  </div>
+  {% endif %}
+</article>
+{% endblock %}

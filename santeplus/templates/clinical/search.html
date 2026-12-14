@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}Patients{% endblock %}
+{% block crumb %}Patients{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">GESTION MÉDICALE</span><h1>Recherche d'un dossier patient</h1><p>L'identifiant unique est privilégié pour éviter les homonymies. Les résultats sont limités et journalisés.</p></div>
+{% if user|can:"patient.create" %}<a class="btn primary" href="{% url 'clinical:create' %}">＋ Nouveau patient</a>{% endif %}</div>
+<article class="panel record-search">
+  <div class="record-search-icon">⌕</div>
+  <form method="get" style="flex:1" novalidate>
+    {% include "partials/form_errors.html" %}
+    <div class="form-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+      {% field form.identifiant %}{% field form.nom %}{% field form.prenom %}{% field form.date_naissance %}
+    </div>
+    <div class="btn-row"><button class="btn primary" type="submit">Rechercher</button><a class="btn secondary" href="{% url 'clinical:search' %}">Réinitialiser</a></div>
+  </form>
+</article>
+{% if results is not None %}
+<article class="panel table-panel">
+  <div class="panel-heading"><div><h3>Résultats</h3><p>Identité minimale uniquement — ouvrez le dossier pour justifier l'accès.</p></div><span class="result-count">{{ results|length }} patient(s){% if truncated %} — affinez la recherche{% endif %}</span></div>
+  <div class="table-wrap"><table><thead><tr><th>IDENTIFIANT</th><th>IDENTITÉ</th><th>NAISSANCE</th><th>SEXE</th><th>SITE DU DERNIER ACTE</th><th></th></tr></thead><tbody>
+  {% for p in results %}<tr><td class="mono"><b>{{ p.identifiant }}</b></td><td><div class="person-cell"><span class="person-avatar {% cycle 'peach' 'lilac' 'mint' 'sand' %}">{{ p.initials }}</span><b>{{ p.nom_complet }}</b></div></td>
+  <td>{{ p.date_naissance|date:"Y" }}</td><td>{{ p.sexe }}</td><td>{{ p.dernier_site.nom|default:"—" }}{% if p.date_dernier_acte %} <span class="muted">({{ p.date_dernier_acte|date:"d/m/Y" }})</span>{% endif %}</td>
+  <td><a class="row-action" href="{% url 'clinical:detail' p.identifiant %}">Ouvrir →</a></td></tr>
+  {% empty %}<tr><td colspan="6"><div class="empty">Aucun dossier trouvé. Vérifiez l'orthographe ou utilisez l'identifiant.</div></td></tr>{% endfor %}
+  </tbody></table></div>
+</article>
+{% else %}
+<article class="panel record-result"><div class="empty-illustration">♧</div><h3>Votre recherche apparaîtra ici</h3><p>Saisissez un identifiant (ex. SP-000001) ou un nom et une date de naissance.</p></article>
+{% endif %}
+<div class="bottom-note"><span>♢</span><p>La consultation d'un dossier est réservée au personnel habilité. Chaque recherche et chaque accès sont inscrits dans le journal d'audit.</p></div>
+{% endblock %}

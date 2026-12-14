@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}{{ account.display_name }}{% endblock %}
+{% block crumb %}Utilisateurs{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">COMPTE NOMINATIF</span><h1>{{ account.get_full_name }}</h1><p>{{ account.get_role_display }} — {{ account.fonction|default:"" }} — {{ account.site.nom }}</p></div>
+<div class="btn-row"><a class="btn secondary" href="{% url 'accounts:user_list' %}">← Liste</a><a class="btn primary" href="{% url 'accounts:user_edit' account.pk %}">Modifier</a></div></div>
+{% if credential %}
+<div class="credential"><div><small>Mot de passe provisoire (affiché une seule fois)</small><br><code>{{ credential.password }}</code></div><span class="small-text">À transmettre par un canal sûr. Changement obligatoire à la première connexion.</span></div>
+{% endif %}
+<div class="grid-2">
+<article class="panel">
+  <div class="panel-heading"><div><h3>État du compte</h3><p>Revue périodique et révocation dès changement de fonction.</p></div>
+  {% if not account.is_active %}<span class="status blocked">Suspendu</span>{% elif account.is_locked %}<span class="status pending">Verrouillé jusqu'à {{ account.locked_until|date:"H:i" }}</span>{% else %}<span class="status done">Actif</span>{% endif %}</div>
+  <div class="kv two">
+    <div><small>Identifiant</small><b class="mono">{{ account.username }}</b></div>
+    <div><small>E-mail</small><b>{{ account.email|default:"—" }}</b></div>
+    <div><small>Créé le</small><b>{{ account.date_joined|date:"d/m/Y" }}</b></div>
+    <div><small>Dernière connexion</small><b>{{ account.last_login|date:"d/m/Y H:i"|default:"Jamais" }}</b></div>
+    <div><small>Double authentification</small><b>{{ account.totp_enabled|yesno:"Activée,Inactive" }}</b></div>
+    <div><small>Changement de mot de passe exigé</small><b>{{ account.must_change_password|yesno:"Oui,Non" }}</b></div>
+    {% if account.deactivated_at %}<div><small>Désactivé le</small><b>{{ account.deactivated_at|date:"d/m/Y H:i" }} par {{ account.deactivated_by }}</b></div>{% endif %}
+  </div>
+</article>
+<article class="panel">
+  <div class="panel-heading"><div><h3>Actions</h3><p>Chaque action est inscrite au journal d'audit.</p></div></div>
+  <div class="stack">
+    <form method="post" action="{% url 'accounts:user_reset_password' account.pk %}" data-confirm="Réinitialiser le mot de passe de {{ account.username }} ?">{% csrf_token %}<button class="btn secondary" type="submit">↻ Réinitialiser le mot de passe</button></form>
+    {% if account.is_locked %}<form method="post" action="{% url 'accounts:user_unlock' account.pk %}">{% csrf_token %}<button class="btn secondary" type="submit">Déverrouiller</button></form>{% endif %}
+    {% if account.pk != user.pk %}
+    <form method="post" action="{% url 'accounts:user_toggle_active' account.pk %}" data-confirm="{% if account.is_active %}Désactiver{% else %}Réactiver{% endif %} ce compte ?">{% csrf_token %}
+      {% if account.is_active %}<button class="btn danger" type="submit">Désactiver le compte</button>{% else %}<button class="btn primary" type="submit">Réactiver le compte</button>{% endif %}</form>
+    {% endif %}
+  </div>
+</article>
+</div>
+<article class="panel table-panel">
+  <div class="panel-heading"><div><h3>Derniers événements de ce compte</h3><p>Extrait du journal d'audit.</p></div><a class="text-link" href="{% url 'audit:list' %}?utilisateur={{ account.username }}">Tout voir →</a></div>
+  <div class="table-wrap"><table><thead><tr><th>DATE</th><th>ACTION</th><th>OBJET</th><th>PATIENT</th><th>SITE</th><th>RÉSULTAT</th></tr></thead><tbody>
+  {% for e in events %}<tr><td>{{ e.horodatage|date:"d/m/Y H:i:s" }}</td><td>{{ e.get_action_display }}</td><td>{{ e.object_type }}</td><td>{{ e.patient_identifiant|default:"—" }}</td><td>{{ e.site_code }}</td><td><span class="status {{ e.resultat|status_css }}">{{ e.get_resultat_display }}</span></td></tr>
+  {% empty %}<tr><td colspan="6" class="empty">Aucun événement.</td></tr>{% endfor %}
+  </tbody></table></div>
+</article>
+{% endblock %}

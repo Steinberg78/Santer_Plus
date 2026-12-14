@@ -1,0 +1,35 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Connexion{% endblock %} | Santé Plus</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <div class="login-page">
+    <section class="login-hero">
+      <a class="brand" href="{% url 'accounts:login' %}">
+        <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M16 5h8v11h11v8H24v11h-8V24H5v-8h11z" fill="currentColor"/></svg></span>
+        <span><b>Santé<span>Plus</span></b><small>RÉSEAU DE CLINIQUES</small></span>
+      </a>
+      <div>
+        <span class="eyebrow light">DOUALA · YAOUNDÉ</span>
+        <h1>Un dossier partagé.<br><em>Des accès maîtrisés.</em></h1>
+        <p>Une continuité de service préparée : le dossier patient est disponible sur les deux sites, chaque accès est tracé et les données sont répliquées.</p>
+      </div>
+      <img src="{% static 'img/doctor-illustration.svg' %}" alt="">
+    </section>
+    <section class="login-card-wrap">
+      <div class="login-card">
+        {% if messages %}<div class="alerts">{% for message in messages %}<div class="alert {{ message.tags }}"><span>{{ message }}</span></div>{% endfor %}</div>{% endif %}
+        {% block card %}{% endblock %}
+        <p class="login-foot">Accès réservé au personnel autorisé. Toute connexion est journalisée.<br>Environnement de démonstration — données fictives.</p>
+      </div>
+    </section>
+  </div>
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

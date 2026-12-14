@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}{{ facture.numero }}{% endblock %}
+{% block crumb %}Facture {{ facture.numero }}{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">FACTURE</span><h1>{{ facture.numero }}</h1><p>Émise le {{ facture.date_emission|date:"d/m/Y à H:i" }} — {{ facture.site.nom }} — {{ facture.caissier }}</p></div>
+<div class="btn-row">{% if can_manage %}<a class="btn secondary" href="{% url 'billing:list' %}">← Factures</a><a class="btn secondary" href="{% url 'billing:print' facture.pk %}">Imprimer</a>{% else %}<a class="btn secondary" href="{% url 'clinical:detail' facture.patient.identifiant %}?onglet=facturation">← Dossier</a>{% endif %}</div></div>
+<div class="grid-2">
+<article class="panel"><div class="panel-heading"><div><h3>Patient</h3></div><span class="status {{ facture.statut|status_css }}">{{ facture.get_statut_display }}</span></div>
+<div class="kv two"><div><small>Identifiant</small><b class="mono">{{ facture.patient.identifiant }}</b></div><div><small>Nom</small><b>{{ facture.patient.nom_complet }}</b></div>
+<div><small>Montant total</small><b>{{ facture.montant_total|fcfa }}</b></div><div><small>Reste à payer</small><b>{{ facture.reste_a_payer|fcfa }}</b></div>
+{% if facture.motif_annulation %}<div><small>Motif d'annulation</small><b>{{ facture.motif_annulation }}</b></div>{% endif %}</div></article>
+{% if payment_form %}
+<article class="panel"><div class="panel-heading"><div><h3>Encaisser un paiement</h3><p>Paiement total ou partiel</p></div></div>
+<form method="post" action="{% url 'billing:pay' facture.pk %}" novalidate>{% csrf_token %}<div class="form-grid">{% field payment_form.montant %}{% field payment_form.mode %}{% field payment_form.reference "full" %}</div>
+<div class="form-actions"><button class="btn primary" type="submit">Enregistrer le paiement</button></div></form></article>
+{% endif %}
+</div>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Détail des prestations</h3></div></div>
+<div class="table-wrap"><table><thead><tr><th>PRESTATION</th><th class="right">QTÉ</th><th class="right">PRIX UNITAIRE</th><th class="right">MONTANT</th></tr></thead><tbody>
+{% for l in lignes %}<tr><td>{{ l.libelle }}</td><td class="right">{{ l.quantite }}</td><td class="right">{{ l.prix_unitaire|fcfa }}</td><td class="right">{{ l.montant|fcfa }}</td></tr>{% endfor %}
+<tr class="total-row"><td colspan="3" class="right">TOTAL</td><td class="right">{{ facture.montant_total|fcfa }}</td></tr>
+</tbody></table></div></article>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Paiements</h3></div></div>
+<div class="table-wrap"><table><thead><tr><th>DATE</th><th>MODE</th><th>RÉFÉRENCE</th><th>CAISSIER</th><th>SITE</th><th class="right">MONTANT</th></tr></thead><tbody>
+{% for p in paiements %}<tr><td>{{ p.date_paiement|date:"d/m/Y H:i" }}</td><td>{{ p.get_mode_display }}</td><td>{{ p.reference|default:"—" }}</td><td>{{ p.caissier }}</td><td>{{ p.site.code }}</td><td class="right">{{ p.montant|fcfa }}</td></tr>
+{% empty %}<tr><td colspan="6" class="empty">Aucun paiement.</td></tr>{% endfor %}</tbody></table></div></article>
+{% if cancel_form %}
+<div class="danger-zone"><form method="post" action="{% url 'billing:cancel' facture.pk %}" class="btn-row" data-confirm="Annuler définitivement cette facture ?">{% csrf_token %}<div class="field" style="flex:1;margin:0"><label>Motif d'annulation</label>{{ cancel_form.motif }}</div><button class="btn danger" type="submit">Annuler la facture</button></form></div>
+{% endif %}
+{% endblock %}

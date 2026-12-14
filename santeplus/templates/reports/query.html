@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load sp %}
+{% block title %}{{ definition.title }}{% endblock %}
+{% block crumb %}Rapports{% endblock %}
+{% block content %}
+<div class="page-title"><div><span class="eyebrow">REQUÊTE {{ definition.number }}</span><h1>{{ definition.title }}</h1><p>{{ definition.subtitle }}</p></div>
+<div class="btn-row"><a class="btn secondary" href="{% url 'reports:index' %}">← Rapports</a>{% if executed %}<a class="btn primary" href="?{{ request.GET.urlencode }}&format=csv">↓ Export CSV</a>{% endif %}</div></div>
+{% if definition.needs_patient or definition.needs_period %}
+<form class="filters" method="get">
+  {% if definition.needs_patient %}<div class="field"><label>Identifiant patient</label><input name="patient" value="{{ identifiant }}" placeholder="SP-000001" required></div>{% endif %}
+  {% if definition.needs_period %}<div class="field"><label>Du</label><input type="date" name="du" value="{{ du|date:'Y-m-d' }}"></div><div class="field"><label>Au</label><input type="date" name="au" value="{{ au|date:'Y-m-d' }}"></div>{% endif %}
+  <button class="btn primary" type="submit">Exécuter</button>
+</form>
+{% endif %}
+{% if executed %}
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Résultats</h3><p>{{ rows|length }} ligne(s){% if patient %} — {{ patient.identifiant }} {{ patient.nom_complet }}{% endif %}</p></div></div>
+<div class="table-wrap"><table><thead><tr>{% for c in definition.columns %}<th>{{ c|upper }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in rows %}<tr>{% for v in row %}<td class="wrap">{{ v|cell }}</td>{% endfor %}</tr>
+{% empty %}<tr><td colspan="{{ definition.columns|length }}" class="empty">Aucun résultat.</td></tr>{% endfor %}</tbody></table></div></article>
+<div class="grid-2">
+<article class="panel"><div class="panel-heading"><div><h3>Requête SQL paramétrée</h3><p>Aucune concaténation de saisie utilisateur</p></div></div><pre class="sql">{{ sql }}</pre></article>
+<article class="panel table-panel"><div class="panel-heading"><div><h3>Plan d'exécution (EXPLAIN)</h3><p>Utilisation des index et des clés étrangères</p></div></div>
+<div class="table-wrap"><table><thead><tr>{% for c in explain_columns %}<th>{{ c|upper }}</th>{% endfor %}</tr></thead><tbody>{% for r in explain %}<tr>{% for v in r %}<td class="mono">{{ v|default_if_none:"" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></article>
+</div>
+{% else %}
+<article class="panel record-result"><div class="empty-illustration">▥</div><h3>Renseignez les paramètres</h3><p>La requête sera exécutée puis tracée dans le journal d'audit.</p></article>
+{% endif %}
+{% endblock %}
